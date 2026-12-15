@@ -1,10 +1,10 @@
 """Replay every public scan line by line through each detector and score it.
 
-    .\\py.cmd evaluate.py                       # all detectors listed below
+    .\\py.cmd evaluate.py                       # all detectors listed below (others keep their saved numbers)
     .\\py.cmd evaluate.py trace_retrace sharpness
     .\\py.cmd evaluate.py --workers 4
 
-Writes results/phase1_metrics.json and results/phase1_metrics.md, and the per-line
+Writes results/metrics.json and results/metrics.md, and the per-line
 p_deg curves to results/runs/ (not in git; used later for trade-off plots).
 
 Two thresholds are reported for every detector:
@@ -37,6 +37,7 @@ DETECTORS = {
     "sharpness": "tipdet.detectors:SharpnessDetector",
     "line_change": "tipdet.detectors:LineChangeDetector",
     "organizer_baseline": "evaluation.baseline:BaselineDetector",
+    "spike": "tipdet.detectors:SpikeDetector",
 }
 TARGET_FAR = 0.05
 
@@ -107,7 +108,9 @@ def main():
         raise SystemExit(f"unknown detector(s) {unknown}; choose from {list(DETECTORS)}")
 
     manifests = {split: load_manifest(split) for split in ("train", "val")}
-    results = {}
+    # Keep earlier results for detectors that are not being re-run now.
+    saved = paths.RESULTS / "metrics.json"
+    results = json.loads(saved.read_text()) if saved.is_file() else {}
     # The label-based bound first: what a perfect detector could reach.
     bound = {split: oracle_records(entries) for split, entries in manifests.items()}
     results["bound_first_visible_line"] = {
@@ -126,9 +129,9 @@ def main():
             pool.shutdown()
 
     paths.RESULTS.mkdir(exist_ok=True)
-    (paths.RESULTS / "phase1_metrics.json").write_text(json.dumps(results, indent=1) + "\n")
+    (paths.RESULTS / "metrics.json").write_text(json.dumps(results, indent=1) + "\n")
     text = "\n".join([
-        "# Phase 1 metrics", "",
+        "# Metrics", "",
         "Produced by `.\\py.cmd evaluate.py`. Latency is in scan lines after the true onset; "
         "a premature or missed alarm costs `1024 - onset`. Lower is better.", "",
         "`bound_first_visible_line` is not a detector. It is computed from the labels and shows "
@@ -141,7 +144,7 @@ def main():
         table(results, "val_official_tau",
               "Validation (50 scans), official tau from all 40 public clean scans"),
         table(results, "train_tau_from_train", "Train (150 scans), tau set on train")])
-    (paths.RESULTS / "phase1_metrics.md").write_text(text, encoding="utf-8")
+    (paths.RESULTS / "metrics.md").write_text(text, encoding="utf-8")
     print(text)
 
 

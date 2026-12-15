@@ -3,10 +3,10 @@
 Online detection of AFM tip degradation: flag the onset as few scan lines as possible
 after it happens, using only the lines scanned so far.
 
-Status: Phase 2 done (per-line health signals ranked).
+Status: Phase 3 in progress (spike detector done; learned model being improved).
 
 - What the data is and how scoring works: [notes/DATA_FACTS.md](notes/DATA_FACTS.md)
-- Current numbers: [results/phase1_metrics.md](results/phase1_metrics.md)
+- Current numbers: [results/metrics.md](results/metrics.md)
 - Which signals react to the onset: [notes/PHASE2_SIGNALS.md](notes/PHASE2_SIGNALS.md)
 - Open questions for the organizers: [notes/QUESTIONS_FOR_SLACK.md](notes/QUESTIONS_FOR_SLACK.md)
 
@@ -20,7 +20,8 @@ Status: Phase 2 done (per-line health signals ranked).
    ```
 
    This downloads the organizers' package (1.68 GB) into `data/`, checks its SHA-256,
-   unzips it and builds their pinned Python 3.12.16 environment. `data/` is not in git.
+   unzips it, builds their pinned Python 3.12.16 environment and adds PyTorch
+   (`requirements-extra.txt`). `data/` is not in git.
 3. In VS Code: `Ctrl+Shift+P` → **Python: Select Interpreter** → **Enter interpreter path** →
    `data\challenge_3_10\.afm-runtime\afm-challenge-310\python.exe`
 
@@ -32,9 +33,12 @@ If PowerShell refuses to run the script, run this once and try again:
 Always run Python through `py.cmd` from the repo root, so everyone uses the same environment:
 
 ```powershell
-.\py.cmd evaluate.py                         # score every detector -> results/phase1_metrics.md (about 5 min)
+.\py.cmd evaluate.py                         # score every detector -> results/metrics.md (about 5 min)
 .\py.cmd evaluate.py trace_retrace           # score just one
 .\py.cmd -m unittest discover -s tests -v    # tests, including "no peeking at future lines"
+.\py.cmd scripts\make_sim_data.py --n 3000 --name train   # simulated training strips (about 18 min)
+.\py.cmd scripts\train_cnn.py --name cnn_v1    # train the small causal CNN (about 25 min on a GPU)
+.\py.cmd scripts\eval_model_real.py cnn_v1     # quick offline check of a trained network on the real scans
 .\py.cmd scripts\phase2_signals.py           # rank the per-line signals -> results/phase2_* (about 2 min)
 .\py.cmd scripts\phase0_explore.py           # dataset facts + figures -> results/
 .\py.cmd -m jupyterlab                       # notebooks
@@ -45,7 +49,8 @@ Always run Python through `py.cmd` from the repo root, so everyone uses the same
 | Path | What |
 | --- | --- |
 | `evaluate.py` | Replays every scan line by line through each detector and scores it the official way |
-| `src/tipdet/` | Our code (`detectors.py`: detectors, `evaluation.py`: streaming + scoring, `io.py`: data loading) |
+| `src/tipdet/` | Our code (`detectors.py`: detectors, `model.py`: causal CNN, `features.py`: per-line signals, `evaluation.py`: streaming + scoring, `io.py`: data loading) |
+| `models/` | Trained network weights |
 | `scripts/` | Entry points that reproduce results |
 | `notes/` | What we learned, questions for the organizers |
 | `results/` | Figures and metric tables |

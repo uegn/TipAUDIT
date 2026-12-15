@@ -1,4 +1,4 @@
-# Phase 1 metrics
+# Metrics
 
 Produced by `.\py.cmd evaluate.py`. Latency is in scan lines after the true onset; a premature or missed alarm costs `1024 - onset`. Lower is better.
 
@@ -17,6 +17,7 @@ False alarms are counted on clean scans. The limit is 5 %: 1 of the 30 clean tra
 | sharpness | 0.547 | 5 of 10 | 9 / 5 / 26 | 308.0 | 277.0 | 203 / 262 / 354 / 275 | 0.40 |
 | line_change | 0.560 | 1 of 10 | 2 / 3 / 35 | 409.1 | 357.5 | 384 / 307 / 354 / 396 | 0.34 |
 | organizer_baseline | 0.500 | 1 of 10 | 16 / 1 / 23 | 283.2 | 184.0 | 144 / 197 / 448 / 132 | 13.88 |
+| spike | 0.529 | 1 of 10 | 20 / 1 / 19 | 223.8 | 65.0 | 384 / 1 / 200 / 1 | 0.29 |
 
 ### Validation (50 scans), official tau from all 40 public clean scans
 
@@ -29,6 +30,7 @@ False alarms are counted on clean scans. The limit is 5 %: 1 of the 30 clean tra
 | sharpness | 0.607 | 1 of 10 | 7 / 4 / 29 | 329.1 | 290.5 | 296 / 262 / 354 / 275 | 0.40 |
 | line_change | 0.560 | 1 of 10 | 2 / 3 / 35 | 409.1 | 357.5 | 384 / 307 / 354 / 396 | 0.34 |
 | organizer_baseline | 0.500 | 1 of 10 | 16 / 1 / 23 | 283.2 | 184.0 | 144 / 197 / 448 / 132 | 13.88 |
+| spike | 0.529 | 1 of 10 | 20 / 1 / 19 | 223.8 | 65.0 | 384 / 1 / 200 / 1 | 0.29 |
 
 ### Train (150 scans), tau set on train
 
@@ -41,3 +43,4 @@ False alarms are counted on clean scans. The limit is 5 %: 1 of the 30 clean tra
 | sharpness | 0.547 | 1 of 30 | 15 / 20 / 85 | 426.3 | 401.0 | 347 / 386 / 451 / 402 | 0.40 |
 | line_change | 0.560 | 1 of 30 | 7 / 15 / 98 | 461.7 | 436.5 | 347 / 374 / 500 / 479 | 0.34 |
 | organizer_baseline | 0.500 | 1 of 30 | 49 / 12 / 59 | 323.8 | 238.0 | 146 / 231 / 510 / 136 | 13.88 |
+| spike | 0.529 | 1 of 30 | 62 / 1 / 57 | 237.5 | 1.0 | 569 / 1 / 238 / 1 | 0.29 |

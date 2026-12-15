@@ -29,6 +29,7 @@ OUR_DETECTORS = [
     detectors.SharpnessDetector,
     detectors.LineChangeDetector,
     detectors.AlwaysAtLineDetector,
+    detectors.SpikeDetector,
 ]
 
 N_LINES, N_COLUMNS = 320, 256

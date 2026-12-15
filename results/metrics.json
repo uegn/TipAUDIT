@@ -1055,5 +1055,156 @@
     }
    }
   }
+ },
+ "spike": {
+  "detector": "tipdet.detectors:SpikeDetector",
+  "ms_per_line": 0.2869808798831741,
+  "train_tau_from_train": {
+   "tau": 0.5293279875888032,
+   "false_alarm_rate_clean": 0.03333333333333333,
+   "n_clean": 30,
+   "meets_far_target": true,
+   "latency_mean": 237.49166666666667,
+   "latency_median": 1.0,
+   "valid": 62,
+   "premature": 1,
+   "missed": 57,
+   "missed_rate_degraded": 0.475,
+   "premature_rate_degraded": 0.008333333333333333,
+   "latency_valid_only_median": 1.0,
+   "macro_f1": 0.10425531914893618,
+   "by_class": {
+    "gradual_blunting": {
+     "n": 30,
+     "valid": 1,
+     "premature": 0,
+     "missed": 29,
+     "latency_mean": 472.8,
+     "latency_median": 569.0
+    },
+    "abrupt_fracture": {
+     "n": 30,
+     "valid": 22,
+     "premature": 1,
+     "missed": 7,
+     "latency_mean": 119.06666666666666,
+     "latency_median": 1.0
+    },
+    "double_tip": {
+     "n": 30,
+     "valid": 14,
+     "premature": 0,
+     "missed": 16,
+     "latency_mean": 257.6333333333333,
+     "latency_median": 237.5
+    },
+    "debris_pickup": {
+     "n": 30,
+     "valid": 25,
+     "premature": 0,
+     "missed": 5,
+     "latency_mean": 100.46666666666667,
+     "latency_median": 1.0
+    }
+   }
+  },
+  "val_tau_from_train": {
+   "tau": 0.5293279875888032,
+   "false_alarm_rate_clean": 0.1,
+   "n_clean": 10,
+   "meets_far_target": false,
+   "latency_mean": 223.825,
+   "latency_median": 65.0,
+   "valid": 20,
+   "premature": 1,
+   "missed": 19,
+   "missed_rate_degraded": 0.475,
+   "premature_rate_degraded": 0.025,
+   "latency_valid_only_median": 1.0,
+   "macro_f1": 0.09473684210526315,
+   "by_class": {
+    "gradual_blunting": {
+     "n": 10,
+     "valid": 0,
+     "premature": 0,
+     "missed": 10,
+     "latency_mean": 415.4,
+     "latency_median": 384.0
+    },
+    "abrupt_fracture": {
+     "n": 10,
+     "valid": 8,
+     "premature": 0,
+     "missed": 2,
+     "latency_mean": 74.4,
+     "latency_median": 1.0
+    },
+    "double_tip": {
+     "n": 10,
+     "valid": 5,
+     "premature": 0,
+     "missed": 5,
+     "latency_mean": 277.5,
+     "latency_median": 200.5
+    },
+    "debris_pickup": {
+     "n": 10,
+     "valid": 7,
+     "premature": 1,
+     "missed": 2,
+     "latency_mean": 128.0,
+     "latency_median": 1.0
+    }
+   }
+  },
+  "val_official_tau": {
+   "tau": 0.5293279875888032,
+   "false_alarm_rate_clean": 0.1,
+   "n_clean": 10,
+   "meets_far_target": false,
+   "latency_mean": 223.825,
+   "latency_median": 65.0,
+   "valid": 20,
+   "premature": 1,
+   "missed": 19,
+   "missed_rate_degraded": 0.475,
+   "premature_rate_degraded": 0.025,
+   "latency_valid_only_median": 1.0,
+   "macro_f1": 0.09473684210526315,
+   "by_class": {
+    "gradual_blunting": {
+     "n": 10,
+     "valid": 0,
+     "premature": 0,
+     "missed": 10,
+     "latency_mean": 415.4,
+     "latency_median": 384.0
+    },
+    "abrupt_fracture": {
+     "n": 10,
+     "valid": 8,
+     "premature": 0,
+     "missed": 2,
+     "latency_mean": 74.4,
+     "latency_median": 1.0
+    },
+    "double_tip": {
+     "n": 10,
+     "valid": 5,
+     "premature": 0,
+     "missed": 5,
+     "latency_mean": 277.5,
+     "latency_median": 200.5
+    },
+    "debris_pickup": {
+     "n": 10,
+     "valid": 7,
+     "premature": 1,
+     "missed": 2,
+     "latency_mean": 128.0,
+     "latency_median": 1.0
+    }
+   }
+  }
  }
 }

@@ -125,3 +125,121 @@ class AlwaysAtLineDetector:
     def step(self, y, row_trace, row_retrace):
         p_deg = 1.0 if y >= self.line else 0.0
         return p_deg, even_class_probs(p_deg)
+
+
+class SpikeDetector:
+    """Catches sudden tip changes (fracture, second apex, debris) one line after they happen.
+
+    Idea. From one scan line to the next the sample changes smoothly, so the height
+    step between consecutive lines, d(y) = z(y) - z(y-1), is nearly the same for
+    neighbouring lines. If the tip changes at line c, line c is suddenly imaged with a
+    bigger tip, and d(c) stands out from d(c-1) and d(c+1):
+
+        J(x) = d(c) - (d(c-1) + d(c+1)) / 2        (known once line c+1 has arrived)
+
+    A bigger tip can only ADD height, so a tip change gives J > 0 wherever the line
+    crosses a feature and J < 0 nowhere. Ordinary scene structure gives both signs.
+
+        up, down = total of J above / below the noise band, in noise units
+        score    = up * (up / (up + down + C1)) ** P       one-sided surges only
+        ratio    = score / (largest score earlier in this scan + C0)
+
+    p_deg rises with the largest ratio seen so far (the alarm stays on).
+    """
+
+    K = 3.5      # noise band half-width, in standard deviations of J
+    P = 4        # how strongly two-sided changes are discounted
+    C1 = 20.0    # keeps tiny surges from looking perfectly one-sided
+    C0 = 30.0    # floor of the reference, in noise units
+    HALF = 4.0   # ratio mapped to p_deg = 0.5
+
+    def __init__(self, scan_info):
+        self.start = first_possible_onset(int(scan_info.get("n_lines", 1024)))
+        self.lines = deque(maxlen=4)     # last four combined lines
+        self.sigmas = deque(maxlen=4)
+        self.scores = []                 # score per line (0 until four lines exist)
+        self.reference = 0.0             # largest score up to three lines ago
+        self.best = 0.0
+        self.explain = []                # (up, down, score, ratio) per line, for plots
+
+    def step(self, y, row_trace, row_retrace):
+        trace = np.asarray(row_trace, dtype=np.float64)
+        retrace = np.asarray(row_retrace, dtype=np.float64)
+        difference = trace - retrace
+        offset = np.median(difference)
+        sigma = 1.4826 * np.median(np.abs(difference - offset)) / np.sqrt(2.0) + EPS
+        # Pointwise minimum removes the feedback tail of whichever direction was descending.
+        self.lines.append(np.minimum(trace, retrace + offset))
+        self.sigmas.append(sigma)
+        up = down = score = ratio = 0.0
+        if len(self.lines) == 4:
+            z0, z1, z2, z3 = self.lines
+            jump = (z2 - z1) - 0.5 * ((z1 - z0) + (z3 - z2))
+            jump = jump - np.median(jump)
+            noise = np.sqrt(5.0) * float(np.mean(self.sigmas))
+            up = float(jump[jump > self.K * noise].sum() / noise)
+            down = float(-jump[jump < -self.K * noise].sum() / noise)
+            score = up * (up / (up + down + self.C1)) ** self.P
+            if len(self.scores) >= 3:
+                self.reference = max(self.reference, self.scores[-3])
+            ratio = score / (self.reference + self.C0)
+        self.scores.append(score)
+        self.explain.append((up, down, score, ratio))
+        if y >= self.start + 1:  # the candidate onset is the previous line
+            self.best = max(self.best, ratio)
+        p_deg = self.best / (self.best + self.HALF)
+        return p_deg, even_class_probs(p_deg)
+
+
+_NETS = {}
+
+
+def _net(name):
+    """Load network weights once per process."""
+    if name not in _NETS:
+        import torch
+        from .model import load_net
+        torch.set_num_threads(1)   # one core per scan; scans run in parallel
+        _NETS[name] = load_net(name)
+    return _NETS[name]
+
+
+def squash(logit):
+    """Logit -> (0, 1) without ever rounding to exactly 1 (keeps thresholds meaningful)."""
+    return 1.0 / (1.0 + np.exp(-np.clip(logit, -60.0, 60.0) / 4.0))
+
+
+class CnnDetector:
+    """Small causal CNN over the last 33 lines (see model.py), trained on simulated scans.
+
+    Each line the network answers "is tip damage visible in the lines I can see?".
+    p_deg is the highest answer so far (the alarm stays on). No alarm is possible
+    before the first line on which an onset can occur.
+    """
+
+    MODEL = "cnn_v1"
+
+    def __init__(self, scan_info):
+        import torch
+        from .model import StreamingTipNet, prepare
+        self._torch, self._prepare = torch, prepare
+        self.stream = StreamingTipNet(_net(self.MODEL))
+        self.pixel = float(scan_info["pixel_size_nm"])
+        self.start = first_possible_onset(int(scan_info.get("n_lines", 1024)))
+        self.best = 0.0
+        self.outputs = []          # raw network outputs per line, for plots and finalize
+
+    def step(self, y, row_trace, row_retrace):
+        torch = self._torch
+        trace = torch.tensor(np.array(row_trace, dtype=np.float32)).reshape(1, -1)
+        retrace = torch.tensor(np.array(row_retrace, dtype=np.float32)).reshape(1, -1)
+        out = self.stream.step(self._prepare(trace, retrace, self.pixel)[:, 0]).numpy().astype(np.float64)
+        self.outputs.append(out)
+        if y >= self.start:
+            self.best = max(self.best, float(squash(out[0])))
+        p_deg = self.best
+        damaged = np.exp(out[2:6] - out[2:6].max())
+        probs = np.empty(N_CLASSES)
+        probs[0] = 1.0 - p_deg
+        probs[1:] = p_deg * damaged / damaged.sum()
+        return p_deg, probs

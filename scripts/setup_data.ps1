@@ -26,4 +26,8 @@ if (-not (Test-Path (Join-Path $dest '.afm-runtime\ready'))) {
     cmd /c "`"$(Join-Path $dest 'setup_env.cmd')`""
     if ($LASTEXITCODE -ne 0) { throw 'setup_env.cmd failed' }
 }
-Write-Host 'Done. Test with:  .\py.cmd scripts\phase0_explore.py'
+Write-Host 'Installing extras (PyTorch) ...'
+& (Join-Path $repo 'py.cmd') -m pip install -r (Join-Path $repo 'requirements-extra.txt')
+if ($LASTEXITCODE -ne 0) { Write-Host 'PyTorch GPU build failed to install; try:  .\py.cmd -m pip install torch' }
+Write-Host 'Done. Test with:  .\py.cmd -m unittest discover -s tests'
+
