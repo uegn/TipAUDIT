@@ -1,6 +1,6 @@
 """Fast offline check of a trained network on the real public scans (whole-image mode).
 
-    .\\py.cmd scripts\\eval_model_real.py cnn_v1
+    .\\py.cmd scripts\\eval_model_real.py cnn_v2
 
 Uses the same squashing, cumulative maximum and first-possible-onset gate as CnnDetector,
 then the official scoring. The streamed numbers from evaluate.py are the ones we report;
@@ -48,7 +48,7 @@ def show(title, report):
 
 
 def main():
-    name = sys.argv[1] if len(sys.argv) > 1 else "cnn_v1"
+    name = sys.argv[1] if len(sys.argv) > 1 else "cnn_v2"
     device = "cuda" if torch.cuda.is_available() else "cpu"
     net = load_net(name, device)
     manifests = {split: load_manifest(split) for split in ("train", "val")}

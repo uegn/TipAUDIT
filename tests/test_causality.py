@@ -30,6 +30,8 @@ OUR_DETECTORS = [
     detectors.LineChangeDetector,
     detectors.AlwaysAtLineDetector,
     detectors.SpikeDetector,
+    detectors.CnnOnlyDetector,
+    detectors.CombinedDetector,
 ]
 
 N_LINES, N_COLUMNS = 320, 256

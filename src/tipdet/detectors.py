@@ -217,13 +217,13 @@ class CnnDetector:
     before the first line on which an onset can occur.
     """
 
-    MODEL = "cnn_v1"
+    MODEL = "cnn_v2"
 
-    def __init__(self, scan_info):
+    def __init__(self, scan_info, model=None):
         import torch
         from .model import StreamingTipNet, prepare
         self._torch, self._prepare = torch, prepare
-        self.stream = StreamingTipNet(_net(self.MODEL))
+        self.stream = StreamingTipNet(_net(model or self.MODEL))
         self.pixel = float(scan_info["pixel_size_nm"])
         self.start = first_possible_onset(int(scan_info.get("n_lines", 1024)))
         self.best = 0.0
@@ -243,3 +243,86 @@ class CnnDetector:
         probs[0] = 1.0 - p_deg
         probs[1:] = p_deg * damaged / damaged.sum()
         return p_deg, probs
+
+
+_SETTINGS = {}
+
+
+def combined_settings():
+    """Constants written by scripts/calibrate_combined.py (from the training scans only)."""
+    if "combined" not in _SETTINGS:
+        import json
+        from .model import MODEL_DIR
+        _SETTINGS["combined"] = json.loads((MODEL_DIR / "combined.json").read_text())
+    return _SETTINGS["combined"]
+
+
+class CombinedDetector:
+    """Spike alarm OR network alarm, whichever fires first. This is our main detector.
+
+    Two alarms watch every line:
+      spike    one-line upward jump (SpikeDetector). Fast: fires on the line after an
+               abrupt tip change. Evidence = log(ratio / t_spike).
+      network  causal CNN over the last 33 lines (CnnDetector). Slower, but sees gradual
+               blunting and changes without a sudden jump. Its score is the lowest damage
+               logit of the last K lines (the suspicion must persist; one odd line is
+               ignored). Evidence = (score - t_cnn) / 4.
+    Each scan is its own control: no onset is possible in the first 10 % of a scan, so if
+    the network is already suspicious there (some scenes simply look blunt), that start-up
+    excess over a typical clean scan is subtracted from every later score.
+    t_spike and t_cnn are set so that both alarms together stay within the false-alarm
+    budget on clean training scans (scripts/calibrate_combined.py). Evidence above 0
+    means alarm; p_deg = sigmoid(largest evidence so far), so the alarm is p_deg > 0.5.
+    self.explain keeps both evidences per line; self.fired_by names the alarm that fired.
+    """
+
+    def __init__(self, scan_info):
+        from .model import RECEPTIVE_LINES
+        settings = combined_settings()
+        self.k = int(settings["k"])
+        self.t_spike = float(settings["t_spike"])
+        self.t_cnn = float(settings["t_cnn"])
+        self.typical_startup = float(settings["typical_startup"])
+        self.spike = SpikeDetector(scan_info)
+        self.cnn = CnnDetector(scan_info, model=settings["model"])
+        self.start = self.spike.start
+        self.context = RECEPTIVE_LINES   # lines before the network sees a full window
+        self.startup = []                # network logits on the guaranteed-healthy lines
+        self.excess = 0.0                # start-up excess subtracted from later scores
+        self.recent = deque(maxlen=self.k)
+        self.best = -15.0
+        self.explain = []                # (spike evidence, network evidence) per line
+        self.fired_by = None             # ("spike" | "network", line)
+
+    def step(self, y, row_trace, row_retrace):
+        self.spike.step(y, row_trace, row_retrace)
+        self.cnn.step(y, row_trace, row_retrace)
+        logit = float(self.cnn.outputs[-1][0])
+        self.recent.append(logit)
+        if self.context <= y < self.start:
+            self.startup.append(logit)
+            self.excess = max(0.0, float(np.median(self.startup)) - self.typical_startup)
+        ratio = self.spike.explain[-1][3] if y >= self.start + 1 else 0.0
+        e_spike = max(float(np.log(max(ratio, 1e-9) / self.t_spike)), -15.0)
+        e_cnn = -15.0
+        if len(self.recent) == self.k:
+            e_cnn = max((min(self.recent) - self.excess - self.t_cnn) / 4.0, -15.0)
+        self.explain.append((e_spike, e_cnn))
+        if y >= self.start:
+            self.best = max(self.best, e_spike, e_cnn)
+            if self.fired_by is None and self.best > 0:
+                self.fired_by = ("spike" if e_spike >= e_cnn else "network", y)
+        p_deg = float(squash(4.0 * min(self.best, 30.0))) if y >= self.start else 0.0   # sigmoid(best)
+        class_logits = self.cnn.outputs[-1][2:6]             # the network's guess at the damage type
+        damaged = np.exp(class_logits - class_logits.max())
+        probs = np.empty(N_CLASSES)
+        probs[0] = 1.0 - p_deg
+        probs[1:] = p_deg * damaged / damaged.sum()
+        return p_deg, probs
+
+
+class CnnOnlyDetector(CnnDetector):
+    """The network alone, with the model named in models/combined.json (for comparison)."""
+
+    def __init__(self, scan_info):
+        super().__init__(scan_info, model=combined_settings()["model"])

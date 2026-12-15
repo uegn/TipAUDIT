@@ -1,6 +1,7 @@
 """Train the causal CNN on simulated strips (data/sim/, see make_sim_data.py).
 
     .\\py.cmd scripts\\train_cnn.py --name cnn_v1
+    .\\py.cmd scripts\\train_cnn.py --name cnn_v2 --train train,trainx --holdout holdout,holdoutx --epochs 30
 
 Target for line t ("is damage visible by now?"): 1 if the tip has changed and at least
 one of the last 33 lines (the network's field of view) differs from its healthy image
@@ -26,11 +27,29 @@ OBSERVABLE_NM = 0.3
 SKIP_TOP, SKIP_BOTTOM = RECEPTIVE_LINES, 8   # lines without full context / near the strip edge
 
 
-def load(name):
+META_KEYS = ("pixel", "cls", "onset", "dmax", "radius")
+
+
+class Strips:
+    """Several strip files read as one array: strips[i] -> (2, lines, columns)."""
+
+    def __init__(self, arrays):
+        self.arrays = arrays
+        self.offsets = np.cumsum([0] + [a.shape[0] for a in arrays])
+        self.shape = (int(self.offsets[-1]), *arrays[0].shape[1:])
+
+    def __getitem__(self, i):
+        part = int(np.searchsorted(self.offsets, i, side="right")) - 1
+        return self.arrays[part][i - self.offsets[part]]
+
+
+def load(names):
+    """Load one or more comma-separated strip sets (see make_sim_data.py)."""
     folder = paths.REPO / "data" / "sim"
-    x = np.load(folder / f"{name}_x.npy", mmap_mode="r")
-    meta = dict(np.load(folder / f"{name}_meta.npz"))
-    return x, meta
+    names = names.split(",")
+    metas = [np.load(folder / f"{name}_meta.npz") for name in names]
+    meta = {key: np.concatenate([m[key] for m in metas]) for key in META_KEYS}
+    return Strips([np.load(folder / f"{name}_x.npy", mmap_mode="r") for name in names]), meta
 
 
 def targets(meta):
@@ -115,6 +134,8 @@ def evaluate(net, x, meta, tgt, device, batch=16):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--name", default="cnn_v1")
+    parser.add_argument("--train", default="train", help="comma-separated strip sets")
+    parser.add_argument("--holdout", default="holdout", help="comma-separated strip sets")
     parser.add_argument("--epochs", type=int, default=24)
     parser.add_argument("--batch", type=int, default=8)
     parser.add_argument("--lr", type=float, default=2e-3)
@@ -123,8 +144,8 @@ def main():
     torch.manual_seed(args.seed)
     rng = np.random.default_rng(args.seed)
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    x, meta = load("train")
-    xh, metah = load("holdout")
+    x, meta = load(args.train)
+    xh, metah = load(args.holdout)
     tgt, tgth = targets(meta), targets(metah)
     print(f"train strips {x.shape[0]}, holdout {xh.shape[0]}, device {device}, "
           f"positive line share {tgt[0][tgt[1] > 0].mean():.3f}", flush=True)

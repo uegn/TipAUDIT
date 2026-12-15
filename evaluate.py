@@ -38,6 +38,8 @@ DETECTORS = {
     "line_change": "tipdet.detectors:LineChangeDetector",
     "organizer_baseline": "evaluation.baseline:BaselineDetector",
     "spike": "tipdet.detectors:SpikeDetector",
+    "cnn": "tipdet.detectors:CnnOnlyDetector",
+    "combined": "tipdet.detectors:CombinedDetector",
 }
 TARGET_FAR = 0.05
 
