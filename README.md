@@ -3,7 +3,11 @@
 Online detection of AFM tip degradation: flag the onset as few scan lines as possible
 after it happens, using only the lines scanned so far.
 
-Status: Phase 0 (understanding the data). See [notes/DATA_FACTS.md](notes/DATA_FACTS.md).
+Status: Phase 1 done (scorer and trivial baselines).
+
+- What the data is and how scoring works: [notes/DATA_FACTS.md](notes/DATA_FACTS.md)
+- Current numbers: [results/phase1_metrics.md](results/phase1_metrics.md)
+- Open questions for the organizers: [notes/QUESTIONS_FOR_SLACK.md](notes/QUESTIONS_FOR_SLACK.md)
 
 ## Setup (Windows, once per computer)
 
@@ -27,17 +31,29 @@ If PowerShell refuses to run the script, run this once and try again:
 Always run Python through `py.cmd` from the repo root, so everyone uses the same environment:
 
 ```powershell
-.\py.cmd scripts\phase0_explore.py     # dataset facts + figures -> results/
-.\py.cmd -m jupyterlab                 # notebooks
+.\py.cmd evaluate.py                         # score every detector -> results/phase1_metrics.md (about 5 min)
+.\py.cmd evaluate.py trace_retrace           # score just one
+.\py.cmd -m unittest discover -s tests -v    # tests, including "no peeking at future lines"
+.\py.cmd scripts\phase0_explore.py           # dataset facts + figures -> results/
+.\py.cmd -m jupyterlab                       # notebooks
 ```
 
 ## Layout
 
 | Path | What |
 | --- | --- |
-| `src/tipdet/` | Our code |
+| `evaluate.py` | Replays every scan line by line through each detector and scores it the official way |
+| `src/tipdet/` | Our code (`detectors.py`: detectors, `evaluation.py`: streaming + scoring, `io.py`: data loading) |
 | `scripts/` | Entry points that reproduce results |
 | `notes/` | What we learned, questions for the organizers |
 | `results/` | Figures and metric tables |
 | `tests/` | Tests, including the "no peeking at future lines" test |
 | `data/` | Organizers' package (not in git) |
+
+## Rules we hold ourselves to
+
+- **Online only.** A detector sees one line at a time and decides with lines `0..y` only.
+  `tests/test_causality.py` fails if a detector's output changes when later lines are swapped out.
+- **No leakage.** Thresholds are set on train; validation is only used to report.
+- **Blind-test ready.** Detectors never see `sample_source` / `sample_category`, because the
+  grading set does not provide them.

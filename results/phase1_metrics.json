@@ -1,0 +1,1059 @@
+{
+ "bound_first_visible_line": {
+  "detector": "labels (not a detector): flags at first_observable_line",
+  "ms_per_line": null,
+  "train_tau_from_train": {
+   "tau": 0.5,
+   "false_alarm_rate_clean": 0.0,
+   "n_clean": 30,
+   "meets_far_target": true,
+   "latency_mean": 18.583333333333332,
+   "latency_median": 0.0,
+   "valid": 116,
+   "premature": 0,
+   "missed": 4,
+   "missed_rate_degraded": 0.03333333333333333,
+   "premature_rate_degraded": 0.0,
+   "latency_valid_only_median": 0.0,
+   "macro_f1": 0.9732142857142858,
+   "by_class": {
+    "gradual_blunting": {
+     "n": 30,
+     "valid": 30,
+     "premature": 0,
+     "missed": 0,
+     "latency_mean": 17.3,
+     "latency_median": 7.0
+    },
+    "abrupt_fracture": {
+     "n": 30,
+     "valid": 30,
+     "premature": 0,
+     "missed": 0,
+     "latency_mean": 2.566666666666667,
+     "latency_median": 0.0
+    },
+    "double_tip": {
+     "n": 30,
+     "valid": 26,
+     "premature": 0,
+     "missed": 4,
+     "latency_mean": 54.46666666666667,
+     "latency_median": 0.0
+    },
+    "debris_pickup": {
+     "n": 30,
+     "valid": 30,
+     "premature": 0,
+     "missed": 0,
+     "latency_mean": 0.0,
+     "latency_median": 0.0
+    }
+   }
+  },
+  "val_tau_from_train": {
+   "tau": 0.5,
+   "false_alarm_rate_clean": 0.0,
+   "n_clean": 10,
+   "meets_far_target": true,
+   "latency_mean": 22.0,
+   "latency_median": 0.0,
+   "valid": 39,
+   "premature": 0,
+   "missed": 1,
+   "missed_rate_degraded": 0.025,
+   "premature_rate_degraded": 0.0,
+   "latency_valid_only_median": 0.0,
+   "macro_f1": 0.9799498746867169,
+   "by_class": {
+    "gradual_blunting": {
+     "n": 10,
+     "valid": 10,
+     "premature": 0,
+     "missed": 0,
+     "latency_mean": 26.7,
+     "latency_median": 18.5
+    },
+    "abrupt_fracture": {
+     "n": 10,
+     "valid": 10,
+     "premature": 0,
+     "missed": 0,
+     "latency_mean": 0.0,
+     "latency_median": 0.0
+    },
+    "double_tip": {
+     "n": 10,
+     "valid": 9,
+     "premature": 0,
+     "missed": 1,
+     "latency_mean": 53.4,
+     "latency_median": 0.0
+    },
+    "debris_pickup": {
+     "n": 10,
+     "valid": 10,
+     "premature": 0,
+     "missed": 0,
+     "latency_mean": 7.9,
+     "latency_median": 0.0
+    }
+   }
+  },
+  "val_official_tau": {
+   "tau": 0.5,
+   "false_alarm_rate_clean": 0.0,
+   "n_clean": 10,
+   "meets_far_target": true,
+   "latency_mean": 22.0,
+   "latency_median": 0.0,
+   "valid": 39,
+   "premature": 0,
+   "missed": 1,
+   "missed_rate_degraded": 0.025,
+   "premature_rate_degraded": 0.0,
+   "latency_valid_only_median": 0.0,
+   "macro_f1": 0.9799498746867169,
+   "by_class": {
+    "gradual_blunting": {
+     "n": 10,
+     "valid": 10,
+     "premature": 0,
+     "missed": 0,
+     "latency_mean": 26.7,
+     "latency_median": 18.5
+    },
+    "abrupt_fracture": {
+     "n": 10,
+     "valid": 10,
+     "premature": 0,
+     "missed": 0,
+     "latency_mean": 0.0,
+     "latency_median": 0.0
+    },
+    "double_tip": {
+     "n": 10,
+     "valid": 9,
+     "premature": 0,
+     "missed": 1,
+     "latency_mean": 53.4,
+     "latency_median": 0.0
+    },
+    "debris_pickup": {
+     "n": 10,
+     "valid": 10,
+     "premature": 0,
+     "missed": 0,
+     "latency_mean": 7.9,
+     "latency_median": 0.0
+    }
+   }
+  }
+ },
+ "do_nothing": {
+  "detector": "evaluation.reference_detectors:NullDetector",
+  "ms_per_line": 0.02860989355482957,
+  "train_tau_from_train": {
+   "tau": 5e-324,
+   "false_alarm_rate_clean": 0.0,
+   "n_clean": 30,
+   "meets_far_target": true,
+   "latency_mean": 489.4916666666667,
+   "latency_median": 462.5,
+   "valid": 0,
+   "premature": 0,
+   "missed": 120,
+   "missed_rate_degraded": 1.0,
+   "premature_rate_degraded": 0.0,
+   "latency_valid_only_median": null,
+   "macro_f1": 0.06666666666666667,
+   "by_class": {
+    "gradual_blunting": {
+     "n": 30,
+     "valid": 0,
+     "premature": 0,
+     "missed": 30,
+     "latency_mean": 480.76666666666665,
+     "latency_median": 569.0
+    },
+    "abrupt_fracture": {
+     "n": 30,
+     "valid": 0,
+     "premature": 0,
+     "missed": 30,
+     "latency_mean": 454.0,
+     "latency_median": 395.5
+    },
+    "double_tip": {
+     "n": 30,
+     "valid": 0,
+     "premature": 0,
+     "missed": 30,
+     "latency_mean": 504.1333333333333,
+     "latency_median": 510.0
+    },
+    "debris_pickup": {
+     "n": 30,
+     "valid": 0,
+     "premature": 0,
+     "missed": 30,
+     "latency_mean": 519.0666666666667,
+     "latency_median": 479.0
+    }
+   }
+  },
+  "val_tau_from_train": {
+   "tau": 5e-324,
+   "false_alarm_rate_clean": 0.0,
+   "n_clean": 10,
+   "meets_far_target": true,
+   "latency_mean": 429.2,
+   "latency_median": 384.0,
+   "valid": 0,
+   "premature": 0,
+   "missed": 40,
+   "missed_rate_degraded": 1.0,
+   "premature_rate_degraded": 0.0,
+   "latency_valid_only_median": null,
+   "macro_f1": 0.06666666666666667,
+   "by_class": {
+    "gradual_blunting": {
+     "n": 10,
+     "valid": 0,
+     "premature": 0,
+     "missed": 10,
+     "latency_mean": 415.4,
+     "latency_median": 384.0
+    },
+    "abrupt_fracture": {
+     "n": 10,
+     "valid": 0,
+     "premature": 0,
+     "missed": 10,
+     "latency_mean": 433.7,
+     "latency_median": 307.0
+    },
+    "double_tip": {
+     "n": 10,
+     "valid": 0,
+     "premature": 0,
+     "missed": 10,
+     "latency_mean": 414.1,
+     "latency_median": 448.0
+    },
+    "debris_pickup": {
+     "n": 10,
+     "valid": 0,
+     "premature": 0,
+     "missed": 10,
+     "latency_mean": 453.6,
+     "latency_median": 395.5
+    }
+   }
+  },
+  "val_official_tau": {
+   "tau": 5e-324,
+   "false_alarm_rate_clean": 0.0,
+   "n_clean": 10,
+   "meets_far_target": true,
+   "latency_mean": 429.2,
+   "latency_median": 384.0,
+   "valid": 0,
+   "premature": 0,
+   "missed": 40,
+   "missed_rate_degraded": 1.0,
+   "premature_rate_degraded": 0.0,
+   "latency_valid_only_median": null,
+   "macro_f1": 0.06666666666666667,
+   "by_class": {
+    "gradual_blunting": {
+     "n": 10,
+     "valid": 0,
+     "premature": 0,
+     "missed": 10,
+     "latency_mean": 415.4,
+     "latency_median": 384.0
+    },
+    "abrupt_fracture": {
+     "n": 10,
+     "valid": 0,
+     "premature": 0,
+     "missed": 10,
+     "latency_mean": 433.7,
+     "latency_median": 307.0
+    },
+    "double_tip": {
+     "n": 10,
+     "valid": 0,
+     "premature": 0,
+     "missed": 10,
+     "latency_mean": 414.1,
+     "latency_median": 448.0
+    },
+    "debris_pickup": {
+     "n": 10,
+     "valid": 0,
+     "premature": 0,
+     "missed": 10,
+     "latency_mean": 453.6,
+     "latency_median": 395.5
+    }
+   }
+  }
+ },
+ "always_at_512": {
+  "detector": "tipdet.detectors:AlwaysAtLineDetector",
+  "ms_per_line": 0.031132455076914308,
+  "train_tau_from_train": {
+   "tau": 1.0000000000000002,
+   "false_alarm_rate_clean": 0.0,
+   "n_clean": 30,
+   "meets_far_target": true,
+   "latency_mean": 489.4916666666667,
+   "latency_median": 462.5,
+   "valid": 0,
+   "premature": 0,
+   "missed": 120,
+   "missed_rate_degraded": 1.0,
+   "premature_rate_degraded": 0.0,
+   "latency_valid_only_median": null,
+   "macro_f1": 0.06666666666666667,
+   "by_class": {
+    "gradual_blunting": {
+     "n": 30,
+     "valid": 0,
+     "premature": 0,
+     "missed": 30,
+     "latency_mean": 480.76666666666665,
+     "latency_median": 569.0
+    },
+    "abrupt_fracture": {
+     "n": 30,
+     "valid": 0,
+     "premature": 0,
+     "missed": 30,
+     "latency_mean": 454.0,
+     "latency_median": 395.5
+    },
+    "double_tip": {
+     "n": 30,
+     "valid": 0,
+     "premature": 0,
+     "missed": 30,
+     "latency_mean": 504.1333333333333,
+     "latency_median": 510.0
+    },
+    "debris_pickup": {
+     "n": 30,
+     "valid": 0,
+     "premature": 0,
+     "missed": 30,
+     "latency_mean": 519.0666666666667,
+     "latency_median": 479.0
+    }
+   }
+  },
+  "val_tau_from_train": {
+   "tau": 1.0000000000000002,
+   "false_alarm_rate_clean": 0.0,
+   "n_clean": 10,
+   "meets_far_target": true,
+   "latency_mean": 429.2,
+   "latency_median": 384.0,
+   "valid": 0,
+   "premature": 0,
+   "missed": 40,
+   "missed_rate_degraded": 1.0,
+   "premature_rate_degraded": 0.0,
+   "latency_valid_only_median": null,
+   "macro_f1": 0.06666666666666667,
+   "by_class": {
+    "gradual_blunting": {
+     "n": 10,
+     "valid": 0,
+     "premature": 0,
+     "missed": 10,
+     "latency_mean": 415.4,
+     "latency_median": 384.0
+    },
+    "abrupt_fracture": {
+     "n": 10,
+     "valid": 0,
+     "premature": 0,
+     "missed": 10,
+     "latency_mean": 433.7,
+     "latency_median": 307.0
+    },
+    "double_tip": {
+     "n": 10,
+     "valid": 0,
+     "premature": 0,
+     "missed": 10,
+     "latency_mean": 414.1,
+     "latency_median": 448.0
+    },
+    "debris_pickup": {
+     "n": 10,
+     "valid": 0,
+     "premature": 0,
+     "missed": 10,
+     "latency_mean": 453.6,
+     "latency_median": 395.5
+    }
+   }
+  },
+  "val_official_tau": {
+   "tau": 1.0000000000000002,
+   "false_alarm_rate_clean": 0.0,
+   "n_clean": 10,
+   "meets_far_target": true,
+   "latency_mean": 429.2,
+   "latency_median": 384.0,
+   "valid": 0,
+   "premature": 0,
+   "missed": 40,
+   "missed_rate_degraded": 1.0,
+   "premature_rate_degraded": 0.0,
+   "latency_valid_only_median": null,
+   "macro_f1": 0.06666666666666667,
+   "by_class": {
+    "gradual_blunting": {
+     "n": 10,
+     "valid": 0,
+     "premature": 0,
+     "missed": 10,
+     "latency_mean": 415.4,
+     "latency_median": 384.0
+    },
+    "abrupt_fracture": {
+     "n": 10,
+     "valid": 0,
+     "premature": 0,
+     "missed": 10,
+     "latency_mean": 433.7,
+     "latency_median": 307.0
+    },
+    "double_tip": {
+     "n": 10,
+     "valid": 0,
+     "premature": 0,
+     "missed": 10,
+     "latency_mean": 414.1,
+     "latency_median": 448.0
+    },
+    "debris_pickup": {
+     "n": 10,
+     "valid": 0,
+     "premature": 0,
+     "missed": 10,
+     "latency_mean": 453.6,
+     "latency_median": 395.5
+    }
+   }
+  }
+ },
+ "trace_retrace": {
+  "detector": "tipdet.detectors:TraceRetraceDetector",
+  "ms_per_line": 0.3367254584965451,
+  "train_tau_from_train": {
+   "tau": 0.7634216452131626,
+   "false_alarm_rate_clean": 0.03333333333333333,
+   "n_clean": 30,
+   "meets_far_target": true,
+   "latency_mean": 450.65,
+   "latency_median": 436.5,
+   "valid": 10,
+   "premature": 2,
+   "missed": 108,
+   "missed_rate_degraded": 0.9,
+   "premature_rate_degraded": 0.016666666666666666,
+   "latency_valid_only_median": 2.0,
+   "macro_f1": 0.09736805458849743,
+   "by_class": {
+    "gradual_blunting": {
+     "n": 30,
+     "valid": 2,
+     "premature": 1,
+     "missed": 27,
+     "latency_mean": 444.5,
+     "latency_median": 489.0
+    },
+    "abrupt_fracture": {
+     "n": 30,
+     "valid": 2,
+     "premature": 0,
+     "missed": 28,
+     "latency_mean": 417.4,
+     "latency_median": 362.5
+    },
+    "double_tip": {
+     "n": 30,
+     "valid": 3,
+     "premature": 0,
+     "missed": 27,
+     "latency_mean": 453.1333333333333,
+     "latency_median": 451.0
+    },
+    "debris_pickup": {
+     "n": 30,
+     "valid": 3,
+     "premature": 1,
+     "missed": 26,
+     "latency_mean": 487.56666666666666,
+     "latency_median": 479.0
+    }
+   }
+  },
+  "val_tau_from_train": {
+   "tau": 0.7634216452131626,
+   "false_alarm_rate_clean": 0.0,
+   "n_clean": 10,
+   "meets_far_target": true,
+   "latency_mean": 343.925,
+   "latency_median": 304.5,
+   "valid": 5,
+   "premature": 1,
+   "missed": 34,
+   "missed_rate_degraded": 0.85,
+   "premature_rate_degraded": 0.025,
+   "latency_valid_only_median": 2.0,
+   "macro_f1": 0.12407407407407407,
+   "by_class": {
+    "gradual_blunting": {
+     "n": 10,
+     "valid": 1,
+     "premature": 1,
+     "missed": 8,
+     "latency_mean": 334.6,
+     "latency_median": 296.0
+    },
+    "abrupt_fracture": {
+     "n": 10,
+     "valid": 2,
+     "premature": 0,
+     "missed": 8,
+     "latency_mean": 281.8,
+     "latency_median": 221.0
+    },
+    "double_tip": {
+     "n": 10,
+     "valid": 1,
+     "premature": 0,
+     "missed": 9,
+     "latency_mean": 396.5,
+     "latency_median": 448.0
+    },
+    "debris_pickup": {
+     "n": 10,
+     "valid": 1,
+     "premature": 0,
+     "missed": 9,
+     "latency_mean": 362.8,
+     "latency_median": 313.0
+    }
+   }
+  },
+  "val_official_tau": {
+   "tau": 0.7248875577938827,
+   "false_alarm_rate_clean": 0.0,
+   "n_clean": 10,
+   "meets_far_target": true,
+   "latency_mean": 343.9,
+   "latency_median": 304.5,
+   "valid": 5,
+   "premature": 1,
+   "missed": 34,
+   "missed_rate_degraded": 0.85,
+   "premature_rate_degraded": 0.025,
+   "latency_valid_only_median": 2.0,
+   "macro_f1": 0.12407407407407407,
+   "by_class": {
+    "gradual_blunting": {
+     "n": 10,
+     "valid": 1,
+     "premature": 1,
+     "missed": 8,
+     "latency_mean": 334.5,
+     "latency_median": 296.0
+    },
+    "abrupt_fracture": {
+     "n": 10,
+     "valid": 2,
+     "premature": 0,
+     "missed": 8,
+     "latency_mean": 281.8,
+     "latency_median": 221.0
+    },
+    "double_tip": {
+     "n": 10,
+     "valid": 1,
+     "premature": 0,
+     "missed": 9,
+     "latency_mean": 396.5,
+     "latency_median": 448.0
+    },
+    "debris_pickup": {
+     "n": 10,
+     "valid": 1,
+     "premature": 0,
+     "missed": 9,
+     "latency_mean": 362.8,
+     "latency_median": 313.0
+    }
+   }
+  }
+ },
+ "sharpness": {
+  "detector": "tipdet.detectors:SharpnessDetector",
+  "ms_per_line": 0.40244307519529343,
+  "train_tau_from_train": {
+   "tau": 0.5465693750512853,
+   "false_alarm_rate_clean": 0.03333333333333333,
+   "n_clean": 30,
+   "meets_far_target": true,
+   "latency_mean": 426.28333333333336,
+   "latency_median": 401.0,
+   "valid": 15,
+   "premature": 20,
+   "missed": 85,
+   "missed_rate_degraded": 0.7083333333333334,
+   "premature_rate_degraded": 0.16666666666666666,
+   "latency_valid_only_median": 2.0,
+   "macro_f1": 0.1351010101010101,
+   "by_class": {
+    "gradual_blunting": {
+     "n": 30,
+     "valid": 4,
+     "premature": 5,
+     "missed": 21,
+     "latency_mean": 408.9,
+     "latency_median": 347.0
+    },
+    "abrupt_fracture": {
+     "n": 30,
+     "valid": 2,
+     "premature": 4,
+     "missed": 24,
+     "latency_mean": 430.8666666666667,
+     "latency_median": 385.5
+    },
+    "double_tip": {
+     "n": 30,
+     "valid": 2,
+     "premature": 5,
+     "missed": 23,
+     "latency_mean": 456.5,
+     "latency_median": 451.0
+    },
+    "debris_pickup": {
+     "n": 30,
+     "valid": 7,
+     "premature": 6,
+     "missed": 17,
+     "latency_mean": 408.8666666666667,
+     "latency_median": 401.5
+    }
+   }
+  },
+  "val_tau_from_train": {
+   "tau": 0.5465693750512853,
+   "false_alarm_rate_clean": 0.5,
+   "n_clean": 10,
+   "meets_far_target": false,
+   "latency_mean": 308.0,
+   "latency_median": 277.0,
+   "valid": 9,
+   "premature": 5,
+   "missed": 26,
+   "missed_rate_degraded": 0.65,
+   "premature_rate_degraded": 0.125,
+   "latency_valid_only_median": 9.0,
+   "macro_f1": 0.11774600504625736,
+   "by_class": {
+    "gradual_blunting": {
+     "n": 10,
+     "valid": 3,
+     "premature": 2,
+     "missed": 5,
+     "latency_mean": 256.1,
+     "latency_median": 203.0
+    },
+    "abrupt_fracture": {
+     "n": 10,
+     "valid": 3,
+     "premature": 0,
+     "missed": 7,
+     "latency_mean": 305.0,
+     "latency_median": 261.5
+    },
+    "double_tip": {
+     "n": 10,
+     "valid": 1,
+     "premature": 2,
+     "missed": 7,
+     "latency_mean": 352.5,
+     "latency_median": 354.5
+    },
+    "debris_pickup": {
+     "n": 10,
+     "valid": 2,
+     "premature": 1,
+     "missed": 7,
+     "latency_mean": 318.4,
+     "latency_median": 275.0
+    }
+   }
+  },
+  "val_official_tau": {
+   "tau": 0.6070630335228393,
+   "false_alarm_rate_clean": 0.1,
+   "n_clean": 10,
+   "meets_far_target": false,
+   "latency_mean": 329.05,
+   "latency_median": 290.5,
+   "valid": 7,
+   "premature": 4,
+   "missed": 29,
+   "missed_rate_degraded": 0.725,
+   "premature_rate_degraded": 0.1,
+   "latency_valid_only_median": 6.0,
+   "macro_f1": 0.14772727272727273,
+   "by_class": {
+    "gradual_blunting": {
+     "n": 10,
+     "valid": 2,
+     "premature": 2,
+     "missed": 6,
+     "latency_mean": 327.7,
+     "latency_median": 296.0
+    },
+    "abrupt_fracture": {
+     "n": 10,
+     "valid": 2,
+     "premature": 0,
+     "missed": 8,
+     "latency_mean": 317.6,
+     "latency_median": 261.5
+    },
+    "double_tip": {
+     "n": 10,
+     "valid": 1,
+     "premature": 2,
+     "missed": 7,
+     "latency_mean": 352.5,
+     "latency_median": 354.5
+    },
+    "debris_pickup": {
+     "n": 10,
+     "valid": 2,
+     "premature": 0,
+     "missed": 8,
+     "latency_mean": 318.4,
+     "latency_median": 275.0
+    }
+   }
+  }
+ },
+ "line_change": {
+  "detector": "tipdet.detectors:LineChangeDetector",
+  "ms_per_line": 0.3427933691392582,
+  "train_tau_from_train": {
+   "tau": 0.5599322901186393,
+   "false_alarm_rate_clean": 0.03333333333333333,
+   "n_clean": 30,
+   "meets_far_target": true,
+   "latency_mean": 461.7,
+   "latency_median": 436.5,
+   "valid": 7,
+   "premature": 15,
+   "missed": 98,
+   "missed_rate_degraded": 0.8166666666666667,
+   "premature_rate_degraded": 0.125,
+   "latency_valid_only_median": 3.0,
+   "macro_f1": 0.14180987862035813,
+   "by_class": {
+    "gradual_blunting": {
+     "n": 30,
+     "valid": 5,
+     "premature": 4,
+     "missed": 21,
+     "latency_mean": 398.76666666666665,
+     "latency_median": 347.0
+    },
+    "abrupt_fracture": {
+     "n": 30,
+     "valid": 1,
+     "premature": 3,
+     "missed": 26,
+     "latency_mean": 425.46666666666664,
+     "latency_median": 374.0
+    },
+    "double_tip": {
+     "n": 30,
+     "valid": 1,
+     "premature": 5,
+     "missed": 24,
+     "latency_mean": 503.5,
+     "latency_median": 500.5
+    },
+    "debris_pickup": {
+     "n": 30,
+     "valid": 0,
+     "premature": 3,
+     "missed": 27,
+     "latency_mean": 519.0666666666667,
+     "latency_median": 479.0
+    }
+   }
+  },
+  "val_tau_from_train": {
+   "tau": 0.5599322901186393,
+   "false_alarm_rate_clean": 0.1,
+   "n_clean": 10,
+   "meets_far_target": false,
+   "latency_mean": 409.075,
+   "latency_median": 357.5,
+   "valid": 2,
+   "premature": 3,
+   "missed": 35,
+   "missed_rate_degraded": 0.875,
+   "premature_rate_degraded": 0.075,
+   "latency_valid_only_median": 6.5,
+   "macro_f1": 0.11666666666666665,
+   "by_class": {
+    "gradual_blunting": {
+     "n": 10,
+     "valid": 1,
+     "premature": 1,
+     "missed": 8,
+     "latency_mean": 396.4,
+     "latency_median": 384.0
+    },
+    "abrupt_fracture": {
+     "n": 10,
+     "valid": 0,
+     "premature": 1,
+     "missed": 9,
+     "latency_mean": 433.7,
+     "latency_median": 307.0
+    },
+    "double_tip": {
+     "n": 10,
+     "valid": 1,
+     "premature": 1,
+     "missed": 8,
+     "latency_mean": 352.6,
+     "latency_median": 354.5
+    },
+    "debris_pickup": {
+     "n": 10,
+     "valid": 0,
+     "premature": 0,
+     "missed": 10,
+     "latency_mean": 453.6,
+     "latency_median": 395.5
+    }
+   }
+  },
+  "val_official_tau": {
+   "tau": 0.5599322901186393,
+   "false_alarm_rate_clean": 0.1,
+   "n_clean": 10,
+   "meets_far_target": false,
+   "latency_mean": 409.075,
+   "latency_median": 357.5,
+   "valid": 2,
+   "premature": 3,
+   "missed": 35,
+   "missed_rate_degraded": 0.875,
+   "premature_rate_degraded": 0.075,
+   "latency_valid_only_median": 6.5,
+   "macro_f1": 0.11666666666666665,
+   "by_class": {
+    "gradual_blunting": {
+     "n": 10,
+     "valid": 1,
+     "premature": 1,
+     "missed": 8,
+     "latency_mean": 396.4,
+     "latency_median": 384.0
+    },
+    "abrupt_fracture": {
+     "n": 10,
+     "valid": 0,
+     "premature": 1,
+     "missed": 9,
+     "latency_mean": 433.7,
+     "latency_median": 307.0
+    },
+    "double_tip": {
+     "n": 10,
+     "valid": 1,
+     "premature": 1,
+     "missed": 8,
+     "latency_mean": 352.6,
+     "latency_median": 354.5
+    },
+    "debris_pickup": {
+     "n": 10,
+     "valid": 0,
+     "premature": 0,
+     "missed": 10,
+     "latency_mean": 453.6,
+     "latency_median": 395.5
+    }
+   }
+  }
+ },
+ "organizer_baseline": {
+  "detector": "evaluation.baseline:BaselineDetector",
+  "ms_per_line": 13.883893929687616,
+  "train_tau_from_train": {
+   "tau": 0.5000257179162494,
+   "false_alarm_rate_clean": 0.03333333333333333,
+   "n_clean": 30,
+   "meets_far_target": true,
+   "latency_mean": 323.7916666666667,
+   "latency_median": 238.0,
+   "valid": 49,
+   "premature": 12,
+   "missed": 59,
+   "missed_rate_degraded": 0.49166666666666664,
+   "premature_rate_degraded": 0.1,
+   "latency_valid_only_median": 83.0,
+   "macro_f1": 0.2887812752219532,
+   "by_class": {
+    "gradual_blunting": {
+     "n": 30,
+     "valid": 20,
+     "premature": 1,
+     "missed": 9,
+     "latency_mean": 209.83333333333334,
+     "latency_median": 145.5
+    },
+    "abrupt_fracture": {
+     "n": 30,
+     "valid": 12,
+     "premature": 6,
+     "missed": 12,
+     "latency_mean": 323.8666666666667,
+     "latency_median": 231.0
+    },
+    "double_tip": {
+     "n": 30,
+     "valid": 0,
+     "premature": 3,
+     "missed": 27,
+     "latency_mean": 504.1333333333333,
+     "latency_median": 510.0
+    },
+    "debris_pickup": {
+     "n": 30,
+     "valid": 17,
+     "premature": 2,
+     "missed": 11,
+     "latency_mean": 257.3333333333333,
+     "latency_median": 136.5
+    }
+   }
+  },
+  "val_tau_from_train": {
+   "tau": 0.5000257179162494,
+   "false_alarm_rate_clean": 0.1,
+   "n_clean": 10,
+   "meets_far_target": false,
+   "latency_mean": 283.175,
+   "latency_median": 184.0,
+   "valid": 16,
+   "premature": 1,
+   "missed": 23,
+   "missed_rate_degraded": 0.575,
+   "premature_rate_degraded": 0.025,
+   "latency_valid_only_median": 104.5,
+   "macro_f1": 0.2514112554112554,
+   "by_class": {
+    "gradual_blunting": {
+     "n": 10,
+     "valid": 7,
+     "premature": 0,
+     "missed": 3,
+     "latency_mean": 234.5,
+     "latency_median": 143.5
+    },
+    "abrupt_fracture": {
+     "n": 10,
+     "valid": 3,
+     "premature": 1,
+     "missed": 6,
+     "latency_mean": 254.6,
+     "latency_median": 197.0
+    },
+    "double_tip": {
+     "n": 10,
+     "valid": 0,
+     "premature": 0,
+     "missed": 10,
+     "latency_mean": 414.1,
+     "latency_median": 448.0
+    },
+    "debris_pickup": {
+     "n": 10,
+     "valid": 6,
+     "premature": 0,
+     "missed": 4,
+     "latency_mean": 229.5,
+     "latency_median": 132.5
+    }
+   }
+  },
+  "val_official_tau": {
+   "tau": 0.5000257179162494,
+   "false_alarm_rate_clean": 0.1,
+   "n_clean": 10,
+   "meets_far_target": false,
+   "latency_mean": 283.175,
+   "latency_median": 184.0,
+   "valid": 16,
+   "premature": 1,
+   "missed": 23,
+   "missed_rate_degraded": 0.575,
+   "premature_rate_degraded": 0.025,
+   "latency_valid_only_median": 104.5,
+   "macro_f1": 0.2514112554112554,
+   "by_class": {
+    "gradual_blunting": {
+     "n": 10,
+     "valid": 7,
+     "premature": 0,
+     "missed": 3,
+     "latency_mean": 234.5,
+     "latency_median": 143.5
+    },
+    "abrupt_fracture": {
+     "n": 10,
+     "valid": 3,
+     "premature": 1,
+     "missed": 6,
+     "latency_mean": 254.6,
+     "latency_median": 197.0
+    },
+    "double_tip": {
+     "n": 10,
+     "valid": 0,
+     "premature": 0,
+     "missed": 10,
+     "latency_mean": 414.1,
+     "latency_median": 448.0
+    },
+    "debris_pickup": {
+     "n": 10,
+     "valid": 6,
+     "premature": 0,
+     "missed": 4,
+     "latency_mean": 229.5,
+     "latency_median": 132.5
+    }
+   }
+  }
+ }
+}

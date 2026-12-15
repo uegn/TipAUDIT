@@ -46,3 +46,13 @@ def load_scan(entry):
             trace[y], retrace[y] = a, b
             rows.submit(y, dummy)
     return trace, retrace
+
+
+def typical_example(entries, cls, pixel_size):
+    """A typical (not the easiest) scan of one class and pitch: the one whose labelled
+    change (max_abs_D_nm) is the median among onsets in the middle of the image."""
+    pool = [e for e in entries if e["label"]["degradation_class"] == cls
+            and e["pixel_size_nm"] == pixel_size]
+    middle = [e for e in pool if 250 <= e["label"]["onset_line"] <= 750]
+    pool = sorted(middle or pool, key=lambda e: e["label"]["max_abs_D_nm"])
+    return pool[len(pool) // 2]
