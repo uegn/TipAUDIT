@@ -221,3 +221,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Hackathon data (1.68 GB, download separately - see README)
+data/
