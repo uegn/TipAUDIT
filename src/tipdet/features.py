@@ -17,6 +17,12 @@ What each group is meant to catch:
   coverage, relief, skew   height distribution of the line
   line_change, line_corr   difference from / similarity to the previous line
   offset_jump height step between consecutive lines
+  step_signed sudden one-sided height change against the previous line
+  innov_*     "innovation": this line minus the straight-line prediction from the two
+              lines before it (z[y] - 2 z[y-1] + z[y-2]). The scene changes smoothly
+              from line to line, a tip that just changed does not. A changed tip can
+              only ADD height, so the signed versions look for a positive surge;
+              the *_edges versions look for it where the previous line had edges.
   acf_*       repeated copies of edges along the line (ghosts from a second apex)
   xline_*     repeated copies of an earlier line (ghosts displaced down the scan)
   noise       pixel noise level
@@ -44,7 +50,9 @@ FEATURE_NAMES = (
     + ["grad_asym"]
     + [f"band_{b}" for b in range(N_BANDS)]
     + ["slope_frac", "flat_frac", "coverage", "relief", "skew",
-       "line_change", "line_corr", "offset_jump",
+       "line_change", "line_corr", "offset_jump", "step_signed",
+       "innov_rms", "innov_signed", "innov_frac", "innov_fsigned",
+       "innov_signed_edges", "innov_at_edges",
        "acf_side", "acf_side_vs_ref", "xline_side", "xline_side_vs_ref"]
 )
 
@@ -81,7 +89,9 @@ class LineFeatures:
         self._bands = [(freqs > edges[b + 1]) & (freqs <= edges[b]) for b in range(N_BANDS)]
         self._nfft = 2 * self.n
         self.previous = None                 # previous combined line
+        self.previous2 = None                # the one before that
         self.previous_mean = None
+        self.previous_edges = None           # where the previous line was sloped
         self.gradients = deque(maxlen=XLINE_MAX_LAG)       # unit-norm gradients of earlier lines
         self.acf_history = deque(maxlen=REFERENCE_GUARD)   # recent profiles, not yet in reference
         self.acf_sum = np.zeros(ACF_MAX_LAG + 1)
@@ -142,18 +152,44 @@ class LineFeatures:
         spread = flat.std() + EPS
         out["skew"] = float(np.mean(((flat - flat.mean()) / spread) ** 3))
 
-        # --- against the previous line -------------------------------------------
+        # --- against the previous lines -------------------------------------------
         unit_g = _unit(g1)
+        for name in ("step_signed", "innov_signed", "innov_frac", "innov_fsigned",
+                     "innov_signed_edges", "innov_at_edges"):
+            out[name] = 0.0
+        out["innov_rms"] = float(np.log(EPS))
         if self.previous is None:
             out["line_change"] = float(np.log(EPS))
             out["line_corr"] = 1.0
             out["offset_jump"] = 0.0
         else:
             change = z - self.previous
-            step = np.median(change)
-            out["line_change"] = float(np.log(np.sqrt(np.mean((change - step) ** 2)) + EPS))
+            change = change - np.median(change)
+            out["line_change"] = float(np.log(np.sqrt(np.mean(change ** 2)) + EPS))
+            out["step_signed"] = float(change.mean() / sigma)
             out["line_corr"] = float(unit_g @ self.gradients[-1])
             out["offset_jump"] = float(np.median(mean_line - self.previous_mean))
+            if self.previous2 is not None:
+                innovation = z - 2.0 * self.previous + self.previous2
+                innovation = innovation - np.median(innovation)
+                limit = 4.0 * np.sqrt(6.0) * sigma  # noise of a 3-line combination
+                up, down = innovation > limit, innovation < -limit
+                out["innov_rms"] = float(np.log(np.sqrt(np.mean(innovation ** 2)) + EPS))
+                out["innov_signed"] = float(innovation.mean() / sigma)
+                out["innov_frac"] = float(np.mean(up | down))
+                out["innov_fsigned"] = float(up.mean() - down.mean())
+                edges = self.previous_edges
+                if edges.any():
+                    out["innov_signed_edges"] = float(innovation[edges].mean() / sigma)
+                positive = np.maximum(innovation, 0.0)
+                total = positive.sum()
+                if total > limit:
+                    out["innov_at_edges"] = float(positive[edges].sum() / total)
+        # Edge map of this line for the next one: sloped pixels, widened by 3 px.
+        edge = np.zeros(self.n, dtype=bool)
+        edge[1:-2] = sloped
+        self.previous_edges = np.convolve(edge, np.ones(7), mode="same") > 0
+        self.previous2 = self.previous
         self.previous, self.previous_mean = z, mean_line
 
         # --- ghosts along the line: autocorrelation of the slope ------------------

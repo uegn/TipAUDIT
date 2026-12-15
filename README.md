@@ -3,10 +3,11 @@
 Online detection of AFM tip degradation: flag the onset as few scan lines as possible
 after it happens, using only the lines scanned so far.
 
-Status: Phase 1 done (scorer and trivial baselines).
+Status: Phase 2 done (per-line health signals ranked).
 
 - What the data is and how scoring works: [notes/DATA_FACTS.md](notes/DATA_FACTS.md)
 - Current numbers: [results/phase1_metrics.md](results/phase1_metrics.md)
+- Which signals react to the onset: [notes/PHASE2_SIGNALS.md](notes/PHASE2_SIGNALS.md)
 - Open questions for the organizers: [notes/QUESTIONS_FOR_SLACK.md](notes/QUESTIONS_FOR_SLACK.md)
 
 ## Setup (Windows, once per computer)
@@ -34,6 +35,7 @@ Always run Python through `py.cmd` from the repo root, so everyone uses the same
 .\py.cmd evaluate.py                         # score every detector -> results/phase1_metrics.md (about 5 min)
 .\py.cmd evaluate.py trace_retrace           # score just one
 .\py.cmd -m unittest discover -s tests -v    # tests, including "no peeking at future lines"
+.\py.cmd scripts\phase2_signals.py           # rank the per-line signals -> results/phase2_* (about 2 min)
 .\py.cmd scripts\phase0_explore.py           # dataset facts + figures -> results/
 .\py.cmd -m jupyterlab                       # notebooks
 ```
