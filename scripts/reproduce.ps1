@@ -30,4 +30,7 @@ Invoke-Step "alarm examples figure" scripts\phase3_explain.py
 Invoke-Step "damage-type confusion matrices" scripts\phase4_classification.py
 Invoke-Step "blind tip reconstruction figure" scripts\phase4_tip_reconstruction.py
 Invoke-Step "reconstruction scored on simulated scans" scripts\phase4_reconstruction_eval.py
-Write-Host "`nDone. Numbers: results\metrics.md, results\phase3_tradeoff.md, results\phase4_*.md" -ForegroundColor Green
+Invoke-Step "headline results figure" scripts\phase5_summary_figure.py
+Invoke-Step "demo animation, abrupt fracture" scripts\make_demo_gif.py scan_val_042
+Invoke-Step "demo animation, gradual blunting" scripts\make_demo_gif.py scan_val_034
+Write-Host "`nDone. Numbers: results\metrics.md, results\phase3_tradeoff.md, results\phase4_*.md, results\phase5_summary.md" -ForegroundColor Green
