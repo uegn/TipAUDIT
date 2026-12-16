@@ -123,12 +123,6 @@ We tested on the organizers' 50 public validation scans (40 damaged, 10 clean). 
 fed to the detector line by line and scored with the organizers' own code. All thresholds,
 ours and the baseline's, were set on the 150 public training scans only.
 
-How to read the table:
-
-- **Delay** : the number of scan lines between the true onset and the alarm.
-- **Caught** : the alarm came at or after the onset, however late.
-- A scan with no alarm, or with an alarm before the onset, still counts in the median and the
-  mean. Its delay is all the lines left after the onset.
 
 | | Organizers' baseline | **Ours** |
 | --- | ---: | ---: |
