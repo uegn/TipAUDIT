@@ -1,202 +1,243 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 470" width="1240" height="470" font-family="Segoe UI, Helvetica, Arial, sans-serif" fill="#191919">
-  <title>The network alarm: a small causal CNN that reads the current scan line and the 32 before it</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1360 512" width="1360" height="512" font-family="Segoe UI, Helvetica, Arial, sans-serif" fill="#191919">
+  <title>The network alarm: a causal CNN with five convolution layers, 4 input channels and 7 outputs per scan line</title>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
-      <path d="M0,0 L10,5 L0,10 z" fill="#666666"/>
+      <path d="M0,0 L10,5 L0,10 z" fill="#333333"/>
     </marker>
-    <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-      <rect width="8" height="8" fill="#f4f4f4"/>
-      <line x1="0" y1="0" x2="0" y2="8" stroke="#d9d9d9" stroke-width="3"/>
-    </pattern>
-    <clipPath id="scanned"><rect x="30" y="112" width="170" height="110"/></clipPath>
   </defs>
-  <rect width="1240" height="470" fill="#ffffff"/>
+  <rect width="1360" height="512" fill="#ffffff"/>
+  <text x="30" y="36" font-size="21" font-weight="700">The network alarm: a small causal CNN</text>
+  <text x="30" y="60" font-size="14" fill="#666666">For every new scan line it reads that line and the 32 before it, never a later one.</text>
 
-  <text x="30" y="38" font-size="21" font-weight="700">The network alarm: a small causal CNN</text>
-  <text x="30" y="62" font-size="14" fill="#666666">For every new scan line it reads that line and the 32 before it, never a later one.</text>
+  <g font-size="14" font-style="italic" font-weight="700" fill="#5b8def" text-anchor="middle">
+    <text x="30" y="94" text-anchor="start">layer:</text>
+    <text x="190" y="94">0 (input)</text><text x="300" y="94">1</text><text x="400" y="94">2</text><text x="500" y="94">3</text>
+    <text x="600" y="94">4</text><text x="700" y="94">5</text><text x="810" y="94">pool</text><text x="905" y="94">dense</text>
+    <text x="1000" y="94">output</text>
+  </g>
+  <g stroke="#6c8ebf" stroke-width="1.1">
+    <line x1="190" y1="130" x2="300" y2="140"/>
+    <line x1="190" y1="130" x2="300" y2="195"/>
+    <line x1="190" y1="130" x2="300" y2="290"/>
+    <line x1="190" y1="180" x2="300" y2="140"/>
+    <line x1="190" y1="180" x2="300" y2="195"/>
+    <line x1="190" y1="180" x2="300" y2="290"/>
+    <line x1="190" y1="230" x2="300" y2="140"/>
+    <line x1="190" y1="230" x2="300" y2="195"/>
+    <line x1="190" y1="230" x2="300" y2="290"/>
+    <line x1="190" y1="280" x2="300" y2="140"/>
+    <line x1="190" y1="280" x2="300" y2="195"/>
+    <line x1="190" y1="280" x2="300" y2="290"/>
+  </g>
+  <g stroke="#6c8ebf" stroke-width="1.1">
+    <line x1="300" y1="140" x2="400" y2="140"/>
+    <line x1="300" y1="140" x2="400" y2="195"/>
+    <line x1="300" y1="140" x2="400" y2="290"/>
+    <line x1="300" y1="195" x2="400" y2="140"/>
+    <line x1="300" y1="195" x2="400" y2="195"/>
+    <line x1="300" y1="195" x2="400" y2="290"/>
+    <line x1="300" y1="290" x2="400" y2="140"/>
+    <line x1="300" y1="290" x2="400" y2="195"/>
+    <line x1="300" y1="290" x2="400" y2="290"/>
+  </g>
+  <g stroke="#6c8ebf" stroke-width="1.1">
+    <line x1="400" y1="140" x2="500" y2="140"/>
+    <line x1="400" y1="140" x2="500" y2="195"/>
+    <line x1="400" y1="140" x2="500" y2="290"/>
+    <line x1="400" y1="195" x2="500" y2="140"/>
+    <line x1="400" y1="195" x2="500" y2="195"/>
+    <line x1="400" y1="195" x2="500" y2="290"/>
+    <line x1="400" y1="290" x2="500" y2="140"/>
+    <line x1="400" y1="290" x2="500" y2="195"/>
+    <line x1="400" y1="290" x2="500" y2="290"/>
+  </g>
+  <g stroke="#6c8ebf" stroke-width="1.1">
+    <line x1="500" y1="140" x2="600" y2="140"/>
+    <line x1="500" y1="140" x2="600" y2="195"/>
+    <line x1="500" y1="140" x2="600" y2="290"/>
+    <line x1="500" y1="195" x2="600" y2="140"/>
+    <line x1="500" y1="195" x2="600" y2="195"/>
+    <line x1="500" y1="195" x2="600" y2="290"/>
+    <line x1="500" y1="290" x2="600" y2="140"/>
+    <line x1="500" y1="290" x2="600" y2="195"/>
+    <line x1="500" y1="290" x2="600" y2="290"/>
+  </g>
+  <g stroke="#6c8ebf" stroke-width="1.1">
+    <line x1="600" y1="140" x2="700" y2="140"/>
+    <line x1="600" y1="140" x2="700" y2="195"/>
+    <line x1="600" y1="140" x2="700" y2="290"/>
+    <line x1="600" y1="195" x2="700" y2="140"/>
+    <line x1="600" y1="195" x2="700" y2="195"/>
+    <line x1="600" y1="195" x2="700" y2="290"/>
+    <line x1="600" y1="290" x2="700" y2="140"/>
+    <line x1="600" y1="290" x2="700" y2="195"/>
+    <line x1="600" y1="290" x2="700" y2="290"/>
+  </g>
+  <g stroke="#6c8ebf" stroke-width="1.1">
+    <line x1="700" y1="140" x2="810" y2="140"/>
+    <line x1="700" y1="195" x2="810" y2="195"/>
+    <line x1="700" y1="290" x2="810" y2="290"/>
+  </g>
+  <g stroke="#6c8ebf" stroke-width="1.1">
+    <line x1="810" y1="140" x2="905" y2="140"/>
+    <line x1="810" y1="140" x2="905" y2="195"/>
+    <line x1="810" y1="140" x2="905" y2="290"/>
+    <line x1="810" y1="195" x2="905" y2="140"/>
+    <line x1="810" y1="195" x2="905" y2="195"/>
+    <line x1="810" y1="195" x2="905" y2="290"/>
+    <line x1="810" y1="290" x2="905" y2="140"/>
+    <line x1="810" y1="290" x2="905" y2="195"/>
+    <line x1="810" y1="290" x2="905" y2="290"/>
+  </g>
+  <g stroke="#d79b00" stroke-width="1.1">
+    <line x1="905" y1="140" x2="1000" y2="112"/>
+    <line x1="905" y1="140" x2="1000" y2="143"/>
+    <line x1="905" y1="140" x2="1000" y2="174"/>
+    <line x1="905" y1="140" x2="1000" y2="205"/>
+    <line x1="905" y1="140" x2="1000" y2="236"/>
+    <line x1="905" y1="140" x2="1000" y2="267"/>
+    <line x1="905" y1="140" x2="1000" y2="298"/>
+    <line x1="905" y1="195" x2="1000" y2="112"/>
+    <line x1="905" y1="195" x2="1000" y2="143"/>
+    <line x1="905" y1="195" x2="1000" y2="174"/>
+    <line x1="905" y1="195" x2="1000" y2="205"/>
+    <line x1="905" y1="195" x2="1000" y2="236"/>
+    <line x1="905" y1="195" x2="1000" y2="267"/>
+    <line x1="905" y1="195" x2="1000" y2="298"/>
+    <line x1="905" y1="290" x2="1000" y2="112"/>
+    <line x1="905" y1="290" x2="1000" y2="143"/>
+    <line x1="905" y1="290" x2="1000" y2="174"/>
+    <line x1="905" y1="290" x2="1000" y2="205"/>
+    <line x1="905" y1="290" x2="1000" y2="236"/>
+    <line x1="905" y1="290" x2="1000" y2="267"/>
+    <line x1="905" y1="290" x2="1000" y2="298"/>
+  </g>
+  <g fill="#d5e8d4" stroke="#82b366" stroke-width="1.4">
+    <circle cx="190" cy="130" r="17"/>
+    <circle cx="190" cy="180" r="17"/>
+    <circle cx="190" cy="230" r="17"/>
+    <circle cx="190" cy="280" r="17"/>
+  </g>
+  <g fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.4">
+    <circle cx="300" cy="140" r="17"/>
+    <circle cx="300" cy="195" r="17"/>
+    <circle cx="300" cy="290" r="17"/>
+    <circle cx="400" cy="140" r="17"/>
+    <circle cx="400" cy="195" r="17"/>
+    <circle cx="400" cy="290" r="17"/>
+    <circle cx="500" cy="140" r="17"/>
+    <circle cx="500" cy="195" r="17"/>
+    <circle cx="500" cy="290" r="17"/>
+    <circle cx="600" cy="140" r="17"/>
+    <circle cx="600" cy="195" r="17"/>
+    <circle cx="600" cy="290" r="17"/>
+    <circle cx="700" cy="140" r="17"/>
+    <circle cx="700" cy="195" r="17"/>
+    <circle cx="700" cy="290" r="17"/>
+    <circle cx="810" cy="140" r="17"/>
+    <circle cx="810" cy="195" r="17"/>
+    <circle cx="810" cy="290" r="17"/>
+    <circle cx="905" cy="140" r="17"/>
+    <circle cx="905" cy="195" r="17"/>
+    <circle cx="905" cy="290" r="17"/>
+  </g>
+  <g fill="#6c8ebf">
+    <circle cx="300" cy="230" r="2.6"/>
+    <circle cx="300" cy="242" r="2.6"/>
+    <circle cx="300" cy="254" r="2.6"/>
+    <circle cx="400" cy="230" r="2.6"/>
+    <circle cx="400" cy="242" r="2.6"/>
+    <circle cx="400" cy="254" r="2.6"/>
+    <circle cx="500" cy="230" r="2.6"/>
+    <circle cx="500" cy="242" r="2.6"/>
+    <circle cx="500" cy="254" r="2.6"/>
+    <circle cx="600" cy="230" r="2.6"/>
+    <circle cx="600" cy="242" r="2.6"/>
+    <circle cx="600" cy="254" r="2.6"/>
+    <circle cx="700" cy="230" r="2.6"/>
+    <circle cx="700" cy="242" r="2.6"/>
+    <circle cx="700" cy="254" r="2.6"/>
+    <circle cx="810" cy="230" r="2.6"/>
+    <circle cx="810" cy="242" r="2.6"/>
+    <circle cx="810" cy="254" r="2.6"/>
+    <circle cx="905" cy="230" r="2.6"/>
+    <circle cx="905" cy="242" r="2.6"/>
+    <circle cx="905" cy="254" r="2.6"/>
+  </g>
+  <g fill="#ffe6cc" stroke="#d79b00" stroke-width="1.4">
+    <circle cx="1000" cy="112" r="13"/>
+    <circle cx="1000" cy="143" r="13"/>
+    <circle cx="1000" cy="174" r="13"/>
+    <circle cx="1000" cy="205" r="13"/>
+    <circle cx="1000" cy="236" r="13"/>
+    <circle cx="1000" cy="267" r="13"/>
+    <circle cx="1000" cy="298" r="13"/>
+  </g>
+  <g font-size="13" text-anchor="middle">
+    <text x="189" y="134">x<tspan font-size="9" dy="3">1</tspan></text>
+    <text x="189" y="184">x<tspan font-size="9" dy="3">2</tspan></text>
+    <text x="189" y="234">x<tspan font-size="9" dy="3">3</tspan></text>
+    <text x="189" y="284">x<tspan font-size="9" dy="3">4</tspan></text>
+    <text x="999" y="116" font-size="12">y<tspan font-size="8.5" dy="3">1</tspan></text>
+    <text x="999" y="147" font-size="12">y<tspan font-size="8.5" dy="3">2</tspan></text>
+    <text x="999" y="178" font-size="12">y<tspan font-size="8.5" dy="3">3</tspan></text>
+    <text x="999" y="209" font-size="12">y<tspan font-size="8.5" dy="3">4</tspan></text>
+    <text x="999" y="240" font-size="12">y<tspan font-size="8.5" dy="3">5</tspan></text>
+    <text x="999" y="271" font-size="12">y<tspan font-size="8.5" dy="3">6</tspan></text>
+    <text x="999" y="302" font-size="12">y<tspan font-size="8.5" dy="3">7</tspan></text>
+  </g>
+  <g font-size="12.5" text-anchor="end">
+    <text x="164" y="134">height, levelled</text>
+    <text x="164" y="184">slope along the line</text>
+    <text x="164" y="234">trace − retrace</text>
+    <text x="164" y="284">pixel size</text>
+  </g>
 
-  <!-- 1. the scan so far -->
-  <text x="30" y="98" font-size="14" font-weight="700"><tspan fill="#6a4ce2">1</tspan>  The scan so far</text>
-  <rect x="30" y="112" width="170" height="110" fill="#f3ead2"/>
-  <g clip-path="url(#scanned)" fill="#cfa85a">
-    <circle cx="72" cy="140" r="11"/>
-    <circle cx="152" cy="168" r="14"/>
-    <circle cx="104" cy="208" r="10"/>
-    <circle cx="176" cy="124" r="7"/>
+  <!-- what the seven outputs are -->
+  <g stroke="#333333" stroke-width="1.6" fill="none">
+    <line x1="1017" y1="112" x2="1040" y2="112"/>
+    <path d="M1020,143 H1030 V267 H1020"/>
+    <line x1="1030" y1="205" x2="1040" y2="205"/>
+    <line x1="1017" y1="298" x2="1040" y2="298"/>
+    <line x1="1134" y1="112" x2="1160" y2="112" marker-end="url(#arrow)"/>
+    <line x1="1278" y1="112" x2="1296" y2="112" marker-end="url(#arrow)"/>
   </g>
-  <rect x="30" y="190" width="170" height="32" fill="#6a4ce2" fill-opacity="0.32"/>
-  <rect x="30" y="222" width="170" height="60" fill="url(#hatch)"/>
-  <line x1="30" y1="222" x2="200" y2="222" stroke="#6a4ce2" stroke-width="3"/>
-  <rect x="30" y="112" width="170" height="170" fill="none" stroke="#bdbdbd"/>
-  <text x="115" y="257" font-size="12" fill="#666666" text-anchor="middle">not scanned yet</text>
-  <text x="30" y="302" font-size="12.5" fill="#6a4ce2" font-weight="600">33 lines are read:</text>
-  <text x="30" y="319" font-size="12.5" fill="#666666">the current line and</text>
-  <text x="30" y="336" font-size="12.5" fill="#666666">the 32 before it</text>
+  <text x="1046" y="116" font-size="13" font-weight="700">damage score</text>
+  <rect x="1164" y="92" width="112" height="40" fill="#ffffff" stroke="#333333" stroke-width="1.3"/>
+  <text x="1220" y="109" font-size="11.5" text-anchor="middle">high for 3 lines</text>
+  <text x="1220" y="124" font-size="11.5" text-anchor="middle">in a row?</text>
+  <text x="1300" y="116" font-size="13" font-weight="700">alarm</text>
+  <text x="1046" y="194" font-size="13" font-weight="700">damage type, first guess</text>
+  <text x="1046" y="211" font-size="12" fill="#666666">clean, gradual blunting, abrupt fracture,</text>
+  <text x="1046" y="227" font-size="12" fill="#666666">double tip, debris pickup</text>
+  <text x="1046" y="302" font-size="13" font-weight="700">tip apex radius <tspan font-weight="400" fill="#666666">(its logarithm)</tspan></text>
 
-  <line x1="204" y1="206" x2="243" y2="206" stroke="#666666" stroke-width="1.6" marker-end="url(#arrow)"/>
-
-  <!-- 2. four maps of each line -->
-  <text x="250" y="98" font-size="14" font-weight="700"><tspan fill="#6a4ce2">2</tspan>  Four maps of each line</text>
-  <g font-size="13">
-    <rect x="250" y="112" width="180" height="30" rx="4" fill="#f6f6f6" stroke="#bdbdbd"/>
-    <text x="340" y="132" text-anchor="middle">Height, levelled</text>
-    <rect x="250" y="150" width="180" height="30" rx="4" fill="#f6f6f6" stroke="#bdbdbd"/>
-    <text x="340" y="170" text-anchor="middle">Slope along the line</text>
-    <rect x="250" y="188" width="180" height="30" rx="4" fill="#f6f6f6" stroke="#bdbdbd"/>
-    <text x="340" y="208" text-anchor="middle">Trace − retrace</text>
-    <rect x="250" y="226" width="180" height="30" rx="4" fill="#f6f6f6" stroke="#bdbdbd"/>
-    <text x="340" y="246" text-anchor="middle">Pixel size (1 or 5 nm)</text>
+  <!-- numbers under the columns -->
+  <g font-size="12" fill="#666666">
+    <text x="30" y="340">channels (circles)</text>
+    <text x="30" y="360">kernel, lines × points</text>
+    <text x="30" y="380">lines apart</text>
+    <text x="30" y="400">points along the line</text>
   </g>
-  <text x="250" y="302" font-size="12.5" fill="#666666">Height is the lower of trace</text>
-  <text x="250" y="319" font-size="12.5" fill="#666666">and retrace, which removes</text>
-  <text x="250" y="336" font-size="12.5" fill="#666666">the feedback tails.</text>
-
-  <line x1="434" y1="220" x2="466" y2="220" stroke="#666666" stroke-width="1.6" marker-end="url(#arrow)"/>
-
-  <!-- 3. five convolution layers -->
-  <text x="470" y="98" font-size="14" font-weight="700"><tspan fill="#6a4ce2">3</tspan>  Five convolution layers that only look back</text>
-  <g stroke="#6a4ce2" stroke-width="1.8" stroke-opacity="0.75">
-    <line x1="478" y1="143" x2="550" y2="166"/>
-    <line x1="478" y1="143" x2="550" y2="212"/>
-    <line x1="478" y1="143" x2="550" y2="258"/>
-    <line x1="478" y1="189" x2="550" y2="166"/>
-    <line x1="478" y1="189" x2="550" y2="212"/>
-    <line x1="478" y1="189" x2="550" y2="258"/>
-    <line x1="478" y1="235" x2="550" y2="166"/>
-    <line x1="478" y1="235" x2="550" y2="212"/>
-    <line x1="478" y1="235" x2="550" y2="258"/>
-    <line x1="478" y1="281" x2="550" y2="166"/>
-    <line x1="478" y1="281" x2="550" y2="212"/>
-    <line x1="478" y1="281" x2="550" y2="258"/>
+  <g font-size="13" font-weight="700" text-anchor="middle">
+    <text x="190" y="340">4</text><text x="300" y="340">16</text><text x="400" y="340">32</text><text x="500" y="340">32</text>
+    <text x="600" y="340">48</text><text x="700" y="340">48</text><text x="810" y="340">96</text><text x="905" y="340">64</text>
+    <text x="1000" y="340">7</text>
   </g>
-  <g stroke="#f47230" stroke-width="1.8" stroke-opacity="0.75">
-    <line x1="550" y1="166" x2="622" y2="143"/>
-    <line x1="550" y1="166" x2="622" y2="189"/>
-    <line x1="550" y1="166" x2="622" y2="235"/>
-    <line x1="550" y1="166" x2="622" y2="281"/>
-    <line x1="550" y1="212" x2="622" y2="143"/>
-    <line x1="550" y1="212" x2="622" y2="189"/>
-    <line x1="550" y1="212" x2="622" y2="235"/>
-    <line x1="550" y1="212" x2="622" y2="281"/>
-    <line x1="550" y1="258" x2="622" y2="143"/>
-    <line x1="550" y1="258" x2="622" y2="189"/>
-    <line x1="550" y1="258" x2="622" y2="235"/>
-    <line x1="550" y1="258" x2="622" y2="281"/>
-  </g>
-  <g stroke="#00b894" stroke-width="1.8" stroke-opacity="0.75">
-    <line x1="622" y1="143" x2="694" y2="143"/>
-    <line x1="622" y1="143" x2="694" y2="189"/>
-    <line x1="622" y1="143" x2="694" y2="235"/>
-    <line x1="622" y1="143" x2="694" y2="281"/>
-    <line x1="622" y1="189" x2="694" y2="143"/>
-    <line x1="622" y1="189" x2="694" y2="189"/>
-    <line x1="622" y1="189" x2="694" y2="235"/>
-    <line x1="622" y1="189" x2="694" y2="281"/>
-    <line x1="622" y1="235" x2="694" y2="143"/>
-    <line x1="622" y1="235" x2="694" y2="189"/>
-    <line x1="622" y1="235" x2="694" y2="235"/>
-    <line x1="622" y1="235" x2="694" y2="281"/>
-    <line x1="622" y1="281" x2="694" y2="143"/>
-    <line x1="622" y1="281" x2="694" y2="189"/>
-    <line x1="622" y1="281" x2="694" y2="235"/>
-    <line x1="622" y1="281" x2="694" y2="281"/>
-  </g>
-  <g stroke="#2f80ed" stroke-width="1.8" stroke-opacity="0.75">
-    <line x1="694" y1="143" x2="766" y2="166"/>
-    <line x1="694" y1="143" x2="766" y2="212"/>
-    <line x1="694" y1="143" x2="766" y2="258"/>
-    <line x1="694" y1="189" x2="766" y2="166"/>
-    <line x1="694" y1="189" x2="766" y2="212"/>
-    <line x1="694" y1="189" x2="766" y2="258"/>
-    <line x1="694" y1="235" x2="766" y2="166"/>
-    <line x1="694" y1="235" x2="766" y2="212"/>
-    <line x1="694" y1="235" x2="766" y2="258"/>
-    <line x1="694" y1="281" x2="766" y2="166"/>
-    <line x1="694" y1="281" x2="766" y2="212"/>
-    <line x1="694" y1="281" x2="766" y2="258"/>
-  </g>
-  <g stroke="#e84393" stroke-width="1.8" stroke-opacity="0.75">
-    <line x1="766" y1="166" x2="838" y2="189"/>
-    <line x1="766" y1="166" x2="838" y2="235"/>
-    <line x1="766" y1="212" x2="838" y2="189"/>
-    <line x1="766" y1="212" x2="838" y2="235"/>
-    <line x1="766" y1="258" x2="838" y2="189"/>
-    <line x1="766" y1="258" x2="838" y2="235"/>
-  </g>
-  <g fill="#ffffff" stroke="#8a8a8a" stroke-width="3">
-    <circle cx="478" cy="143" r="9.5"/>
-    <circle cx="478" cy="189" r="9.5"/>
-    <circle cx="478" cy="235" r="9.5"/>
-    <circle cx="478" cy="281" r="9.5"/>
-  </g>
-  <g fill="#ffffff" stroke="#6a4ce2" stroke-width="3">
-    <circle cx="550" cy="166" r="9.5"/>
-    <circle cx="550" cy="212" r="9.5"/>
-    <circle cx="550" cy="258" r="9.5"/>
-  </g>
-  <g fill="#ffffff" stroke="#f47230" stroke-width="3">
-    <circle cx="622" cy="143" r="9.5"/>
-    <circle cx="622" cy="189" r="9.5"/>
-    <circle cx="622" cy="235" r="9.5"/>
-    <circle cx="622" cy="281" r="9.5"/>
-  </g>
-  <g fill="#ffffff" stroke="#00b894" stroke-width="3">
-    <circle cx="694" cy="143" r="9.5"/>
-    <circle cx="694" cy="189" r="9.5"/>
-    <circle cx="694" cy="235" r="9.5"/>
-    <circle cx="694" cy="281" r="9.5"/>
-  </g>
-  <g fill="#ffffff" stroke="#2f80ed" stroke-width="3">
-    <circle cx="766" cy="166" r="9.5"/>
-    <circle cx="766" cy="212" r="9.5"/>
-    <circle cx="766" cy="258" r="9.5"/>
-  </g>
-  <g fill="#ffffff" stroke="#e84393" stroke-width="3">
-    <circle cx="838" cy="189" r="9.5"/>
-    <circle cx="838" cy="235" r="9.5"/>
-  </g>
-  <text x="478" y="326" font-size="12" text-anchor="middle">4 maps</text>
-  <g font-size="14" font-weight="700" text-anchor="middle">
-    <text x="550" y="326">16</text><text x="622" y="326">32</text><text x="694" y="326">32</text>
-    <text x="766" y="326">48</text><text x="838" y="326">48</text>
-  </g>
-  <text x="866" y="326" font-size="11.5" fill="#666666">channels</text>
   <g font-size="12" text-anchor="middle">
-    <text x="550" y="346">2</text><text x="622" y="346">2</text><text x="694" y="346">4</text>
-    <text x="766" y="346">8</text><text x="838" y="346">16</text>
+    <text x="300" y="360">3 × 5</text><text x="400" y="360">3 × 5</text><text x="500" y="360">3 × 3</text>
+    <text x="600" y="360">3 × 3</text><text x="700" y="360">3 × 3</text>
+    <text x="300" y="380">1</text><text x="400" y="380">1</text><text x="500" y="380">2</text>
+    <text x="600" y="380">4</text><text x="700" y="380">8</text>
+    <text x="190" y="400">1024</text><text x="300" y="400">512</text><text x="400" y="400">256</text><text x="500" y="400">256</text>
+    <text x="600" y="400">128</text><text x="700" y="400">128</text>
   </g>
-  <text x="866" y="346" font-size="11.5" fill="#666666">lines it looks back</text>
-  <text x="470" y="382" font-size="12.5" fill="#666666">Schematic. Each layer combines the current line with earlier lines.</text>
-  <text x="470" y="399" font-size="12.5" fill="#666666">Together the five layers reach 32 lines back, and never forward.</text>
+  <text x="810" y="360" font-size="12" text-anchor="middle" fill="#666666">max and mean</text>
+  <text x="810" y="376" font-size="12" text-anchor="middle" fill="#666666">along the line</text>
 
-  <path d="M852,212 H862 V144 H873" fill="none" stroke="#666666" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="30" y="434" font-size="12.5" fill="#666666">Each circle is a channel. In layers 1 to 5 every connection is a small kernel that combines the current line with two earlier lines, never a later one;</text>
+  <text x="30" y="451" font-size="12.5" fill="#666666">with the lines 1, 1, 2, 4 and 8 apart, the five layers together see 33 lines. The pool step reduces each of the 48 channels to its maximum and its mean.</text>
 
-  <!-- 4. summarise the line -->
-  <text x="880" y="98" font-size="14" font-weight="700"><tspan fill="#6a4ce2">4</tspan>  Summarise</text>
-  <rect x="880" y="112" width="112" height="64" rx="5" fill="#f6f6f6" stroke="#bdbdbd"/>
-  <text x="936" y="140" font-size="13" text-anchor="middle">Max and mean</text>
-  <text x="936" y="158" font-size="13" text-anchor="middle">along the line</text>
-  <text x="936" y="194" font-size="12" text-anchor="middle">96 numbers</text>
-
-  <!-- 5. three answers per line -->
-  <text x="1030" y="98" font-size="14" font-weight="700"><tspan fill="#6a4ce2">5</tspan>  Three answers per line</text>
-  <g stroke="#666666" stroke-width="1.6" fill="none">
-    <line x1="996" y1="144" x2="1012" y2="144"/>
-    <line x1="1012" y1="134" x2="1012" y2="250"/>
-    <line x1="1012" y1="134" x2="1024" y2="134" marker-end="url(#arrow)"/>
-    <line x1="1012" y1="192" x2="1024" y2="192" marker-end="url(#arrow)"/>
-    <line x1="1012" y1="250" x2="1024" y2="250" marker-end="url(#arrow)"/>
-  </g>
-  <rect x="1030" y="112" width="180" height="46" rx="5" fill="#6a4ce2"/>
-  <text x="1120" y="131" font-size="13.5" font-weight="700" fill="#ffffff" text-anchor="middle">Damage score</text>
-  <text x="1120" y="148" font-size="11.5" fill="#ffffff" text-anchor="middle">drives the network alarm</text>
-  <rect x="1030" y="170" width="180" height="46" rx="5" fill="#f6f6f6" stroke="#bdbdbd"/>
-  <text x="1120" y="189" font-size="13.5" font-weight="700" text-anchor="middle">Tip apex radius</text>
-  <text x="1120" y="206" font-size="11.5" fill="#666666" text-anchor="middle">used for the radius estimate</text>
-  <rect x="1030" y="228" width="180" height="46" rx="5" fill="#f6f6f6" stroke="#bdbdbd"/>
-  <text x="1120" y="247" font-size="13.5" font-weight="700" text-anchor="middle">Damage type</text>
-  <text x="1120" y="264" font-size="11.5" fill="#666666" text-anchor="middle">a first guess, line by line</text>
-
-  <line x1="30" y1="420" x2="1210" y2="420" stroke="#e4e4e4"/>
-  <text x="30" y="446" font-size="13" fill="#666666">59,000 parameters. Trained only on scans we simulated ourselves with the organizers' simulator, never on the public scans.</text>
+  <line x1="30" y1="468" x2="1330" y2="468" stroke="#e4e4e4"/>
+  <text x="30" y="492" font-size="13" fill="#666666">59,000 parameters. Trained only on scans we simulated ourselves with the organizers' simulator, never on the public scans.</text>
 </svg>
