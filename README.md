@@ -64,7 +64,6 @@ and the 32 before it, never later ones. For each line it gives three outputs: a 
 a guess of the tip radius, and a first guess at the damage type. It was trained only on 4,500
 scans we simulated with the organizers' simulator, never on the public scans.
 
-![The network alarm: a small causal CNN that reads the current scan line and the 32 before it, and gives a damage score, a tip apex radius and a first guess at the damage type for every line](results/figures/model_architecture.svg)
 
 ### Phase 1: Get to know the sample (first 10% of the scan)
 
