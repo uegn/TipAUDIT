@@ -52,7 +52,7 @@ change the image by more than 0.3 nm, and in 5 of the 40 public double-tip scans
 - Two-page summary: [docs/SUMMARY.md](docs/SUMMARY.md)
 - Two-minute video script: [docs/VIDEO_SCRIPT.md](docs/VIDEO_SCRIPT.md)
 
-## Method
+## Approach for the Solution
 
 The detector (`CombinedDetector` in `src/tipdet/detectors.py`) works through each scan in four
 phases, in the order the lines arrive. Phases 1 and 2 decide when to raise the alarm; phases 3
