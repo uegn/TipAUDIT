@@ -125,8 +125,8 @@ ours and the baseline's, were set on the 150 public training scans only.
 
 How to read the table:
 
-- **Delay** is the number of scan lines between the true onset and the alarm.
-- **Caught** means the alarm came at or after the onset, however late.
+- **Delay** : the number of scan lines between the true onset and the alarm.
+- **Caught** : the alarm came at or after the onset, however late.
 - A scan with no alarm, or with an alarm before the onset, still counts in the median and the
   mean. Its delay is all the lines left after the onset.
 
