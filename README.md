@@ -102,49 +102,50 @@ an outer bound on the tip shape from the image alone.
 
 ## Results
 
-The numbers are for the organizers' 50 public validation scans (40 damaged, 10 clean). Each
-scan was streamed line by line through the organizers' harness and scored with their code.
-Thresholds, for our detector and for the baseline (0.50), were set on the 150 public training
-scans only.
+We tested on the organizers' 50 public validation scans (40 damaged, 10 clean). Each scan was
+fed to the detector line by line and scored with the organizers' own code. All thresholds,
+ours and the baseline's, were set on the 150 public training scans only.
 
-Delay is the number of scan lines from the true onset to the alarm, and "caught" means the
-alarm came at or after the onset, however late. A scan with no alarm, or with an alarm before
-the onset, is not left out of the median and mean: it counts as all the lines left after the
-onset.
+How to read the table:
+
+- **Delay** is the number of scan lines between the true onset and the alarm.
+- **Caught** means the alarm came at or after the onset, however late.
+- A scan with no alarm, or with an alarm before the onset, still counts in the median and the
+  mean. Its delay is all the lines left after the onset.
 
 | | Organizers' baseline | **Ours** |
 | --- | ---: | ---: |
 | Damaged scans caught (of 40) | 16 | **33** |
-| Median delay, lines | 184 | **2.5** |
-| Mean delay, lines | 283.2 | **112.7** |
+| Median delay, scan lines | 184 | **2.5** |
+| Mean delay, scan lines | 283.2 | **112.7** |
 | Caught on the onset line or the next (of 40) | 0 | **20** |
 | Clean scans with a false alarm (of 10) | 1 | 1 |
-| Damage type, macro-F1 (5 classes including clean; 1 is perfect) | 0.25 | **0.78** |
-| Tip apex radius error (RMSE), nm (blunting and fracture scans) | 11.4 | 11.6 |
+| Damage type, macro-F1 (clean and the four types; 0 to 1, higher is better) | 0.25 | **0.78** |
+| Tip apex radius error, nm (RMSE; blunting and fracture scans) | 11.4 | 11.6 |
 
 ![Share of damaged validation scans caught within N lines of the onset](results/figures/phase5_summary.png)
 
-The detector needs about 2 ms per line on one CPU core when a single scan is processed on its
-own. The "ms per line" column in `results/metrics.md` is higher, because that run processed 10
-scans in parallel and includes the radius and surface estimates, which are computed once after
-the last line.
+The detector needs about 2 ms per line on one CPU core, while a line takes 0.4 to 1 s to scan.
+(The "ms per line" column in `results/metrics.md` is higher, because that run processed 10
+scans in parallel and includes the radius and surface estimates made after the last line.)
 
 Known limits:
 
-- **Gradual blunting and small changes are caught late.** Blunting is caught in 9 of 10 scans,
-  but a median of 88 lines after the onset. Six of the 40 damaged validation scans were missed
-  (three of them double tips), and one alarm came before the onset.
-- **False alarms are at the 5% limit, not below it:** 2 of the 40 public clean scans raise an
+- **Gradual blunting is caught late.** It is caught in 9 of 10 scans, but a median of 88 lines
+  after the onset.
+- **Some damage is missed.** Six of the 40 damaged validation scans raised no alarm (three of
+  them double tips), and one alarm came before the onset.
+- **False alarms are at the 5% limit, not below it.** 2 of the 40 public clean scans raise an
   alarm (1 of 30 training, 1 of 10 validation).
-- **Our tip radius and surface estimates are on par with the organizers' baseline, not better.**
-  The surface could only be scored on scans we simulated ourselves, because the public scans
-  come without the true surface. The blind tip reconstruction was not compared with a baseline;
-  it gives an outer bound on the tip shape and needs features sharper than the tip (beads
+- **The tip radius and surface estimates are no better than the organizers' baseline.** The
+  surface could only be checked on scans we simulated ourselves, because the public scans do
+  not include the true surface.
+- **The blind tip reconstruction is only a side check.** It was not compared with a baseline.
+  It gives an outer bound on the tip shape, and it needs features sharper than the tip (beads
   work; gratings and pores do not).
-- **The 90° rescan is not used.** A second scan with the fast and slow scan axes swapped
-  separates scan-direction artifacts (feedback tails, line noise) from tip and surface
-  features. The organizers' simulator offers one, but the detector interface has no way to
-  request it.
+- **The 90° rescan is not used.** Repeating the scan with the fast and slow scan axes swapped
+  would separate scan-direction artifacts (feedback tails, line noise) from tip and surface
+  features. The organizers' simulator can do this, but the detector has no way to ask for it.
 
 Full tables and figures:
 
