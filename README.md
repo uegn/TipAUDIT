@@ -46,8 +46,7 @@ first line where it says yes is the **alarm**.
 
 Why it is hard: a tip change is only visible where a scan line crosses a feature; a flat area
 looks the same with any tip. After the onset, gradual blunting takes a median of 7 lines to
-change the image by more than 0.3 nm, and in 5 of the 40 public double-tip scans the image
-never changes by that much.
+change the image by more than 0.3 nm, and in 5 of the 40 public double-tip scans the images are impossible to detect with human eyes.
 
 - Data and scoring rules: [notes/DATA_FACTS.md](notes/DATA_FACTS.md)
 - Two-page summary: [docs/SUMMARY.md](docs/SUMMARY.md)
