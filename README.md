@@ -2,7 +2,7 @@
 
 ML for Microscopy Hackathon 3 (December 2026), Challenge 3.10: SPM Tip Degradation Detection.
 
-![One scan streamed line by line: the tip fractures at line 340 and the alarm fires at line 341](results/figures/demo_scan_val_042.gif)
+![Live demo of scan_val_007 (debris pickup at line 318, alarm at line 319), with the results on all 50 validation scans filling in below](results/figures/demo_dashboard_val_007.gif)
 
 ## Problem
 
