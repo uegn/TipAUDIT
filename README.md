@@ -12,13 +12,13 @@ the tip shape. If the tip apex changes part-way through a scan, the features ima
 that are distorted. At the line rates used here (1 to 2.5 Hz), a scan takes 7 to 17 minutes.
 
 The organizers released 200 labelled scans (150 training, 50 validation) and keep 50 more for
-a blind test. All of them are simulated: their simulator scans a known surface with a known
+a blind test. Their simulator scans a known surface with a known
 tip. In a damaged scan the tip changes at one line, the **onset**, and stays changed to the
 end, so the onset is known exactly.
 
 - **Samples.** Beads, pores, gratings, fibers, bacteria and DNA. Most of these surfaces are
-  synthetic. The only measured data are in 13 of the 200 public scans, where a real AFM image
-  of DNA serves as the surface; the simulator then scans it again with its own tip.
+  synthetic. Measured data are in 13 of the 200 public scans, where a real AFM image
+  serves as the surface; the simulator then scans it again with its own tip.
 - **Images.** 1024 × 1024 pixels at 1 or 5 nm per pixel, with trace and retrace for every
   line. They are raw topography: the simulator adds tilt, bow, drift, line-to-line offsets,
   noise and feedback tails behind steep edges, and nothing is levelled.
