@@ -23,11 +23,10 @@ end, so the onset is known exactly.
   line. They are raw topography: the simulator adds tilt, bow, drift, line-to-line offsets,
   noise and feedback tails behind steep edges, and nothing is levelled.
 
-There are 40 public scans of each of five kinds:
+There are 40 public scans, 10 of each, of Four kinds of damge:
 
 | Kind | What happens to the tip at the onset | What it does to the image |
 | --- | --- | --- |
-| Clean | Nothing | Nothing |
 | [Gradual blunting](results/figures/phase0_class1_gradual_blunting.png) | The apex radius grows a little with every line | Features slowly get wider and edges rounder |
 | [Abrupt fracture](results/figures/phase0_class2_abrupt_fracture.png) | The tip end breaks off, leaving a blunter or flat apex | Edges are suddenly rounder from one line to the next |
 | [Double tip](results/figures/phase0_class3_double_tip.png) | A second apex appears beside the first, up to about 40 nm away | Every feature gets an offset ghost copy |
