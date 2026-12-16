@@ -23,7 +23,7 @@ end, so the onset is known exactly.
   line. They are raw topography: the simulator adds tilt, bow, drift, line-to-line offsets,
   noise and feedback tails behind steep edges, and nothing is levelled.
 
-There are 40 public scans, 10 of each, of Four kinds of damge:
+Four kind of damaged tip:
 
 | Kind | What happens to the tip at the onset | What it does to the image |
 | --- | --- | --- |
