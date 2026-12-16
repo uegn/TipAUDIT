@@ -40,7 +40,30 @@ def run_one(job):
     return {"scan_id": entry["scan_id"],
             "p_deg": result["p_deg"].astype(np.float64),
             "final_class_probs": result["class_probs"][-1],
+            "radius_rmse": radius_error(entry, result["outputs"].get("tip_radius_per_line")),
             "seconds": seconds}
+
+
+def true_radius(entry):
+    """Cap radius per line from the label's tip parameters (classes 1 and 2 only, as scored)."""
+    from simulator.tips import CLASSES, radius_per_line, tip_schedule
+    label = entry["label"]
+    if label["degradation_class"] not in metrics.RADIUS_CLASSES:
+        return None
+    schedule = tip_schedule(CLASSES[label["degradation_class"]], label["onset_line"],
+                            n_lines=entry["n_lines"], **label["tip_params"])
+    return radius_per_line(schedule).astype(np.float64)
+
+
+def radius_error(entry, predicted):
+    """Official radius RMSE of one scan; a detector without a radius output gets the
+    nominal radius on every line, as in the organizers' score.py."""
+    truth = true_radius(entry)
+    if truth is None:
+        return None
+    if predicted is None:
+        predicted = np.full(truth.shape, float(entry.get("nominal_R0_nm", 2.0)))
+    return metrics.radius_rmse(predicted, truth, entry["label"]["onset_line"])
 
 
 def to_records(entries, runs):
@@ -54,7 +77,8 @@ def to_records(entries, runs):
                         "onset_line": entry["label"]["onset_line"],
                         "n_lines": int(run["p_deg"].size),
                         "p_deg": run["p_deg"],
-                        "final_class_probs": run["final_class_probs"]})
+                        "final_class_probs": run["final_class_probs"],
+                        "radius_rmse": run.get("radius_rmse")})
     return records
 
 

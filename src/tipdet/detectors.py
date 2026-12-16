@@ -204,6 +204,17 @@ def _net(name):
     return _NETS[name]
 
 
+def _event_net(name):
+    """Load the damage-type classifier once per process."""
+    key = ("event", name)
+    if key not in _NETS:
+        import torch
+        from .model import load_event_net
+        torch.set_num_threads(1)
+        _NETS[key] = load_event_net(name)
+    return _NETS[key]
+
+
 def squash(logit):
     """Logit -> (0, 1) without ever rounding to exactly 1 (keeps thresholds meaningful)."""
     return 1.0 / (1.0 + np.exp(-np.clip(logit, -60.0, 60.0) / 4.0))
@@ -274,6 +285,14 @@ class CombinedDetector:
     budget on clean training scans (scripts/calibrate_combined.py). Evidence above 0
     means alarm; p_deg = sigmoid(largest evidence so far), so the alarm is p_deg > 0.5.
     self.explain keeps both evidences per line; self.fired_by names the alarm that fired.
+
+    Damage type (Phase 4). Until the alarm, and while lines are still coming in after it,
+    the type is the network's per-line guess averaged since the alarm. Once enough lines
+    after the alarm exist, and again on the last line, a second small network (EventNet)
+    looks at the window of lines around the alarm and names the type.
+
+    finalize() (after the last line) returns the tip radius per line and a levelled,
+    tip-corrected surface, see reconstruct.py.
     """
 
     def __init__(self, scan_info):
@@ -293,8 +312,28 @@ class CombinedDetector:
         self.best = -15.0
         self.explain = []                # (spike evidence, network evidence) per line
         self.fired_by = None             # ("spike" | "network", line)
+        self.event_model = settings.get("event_model")
+        self.n_lines = int(scan_info.get("n_lines", 1024))
+        self.pixel = float(scan_info["pixel_size_nm"])
+        self.traces, self.retraces = [], []   # every line so far (for the type and finalize)
+        self.type_sum = np.zeros(N_CLASSES - 1)   # per-line type log-probabilities since the alarm
+        self.type_probs = None           # EventNet's answer, once available
+
+    def _classify_event(self):
+        """Damage-type probabilities from the lines around the alarm (all already scanned)."""
+        import torch
+        from .model import event_window, prepare_event
+        trace, retrace, exists = event_window(np.stack(self.traces), np.stack(self.retraces), self.fired_by[1])
+        with torch.no_grad():
+            x = prepare_event(torch.from_numpy(trace)[None], torch.from_numpy(retrace)[None],
+                              torch.from_numpy(exists)[None], self.pixel)
+            logits = _event_net(self.event_model)(x)[0].numpy().astype(np.float64)
+        probs = np.exp(logits - logits.max())
+        return probs / probs.sum()
 
     def step(self, y, row_trace, row_retrace):
+        self.traces.append(np.array(row_trace, dtype=np.float32))
+        self.retraces.append(np.array(row_retrace, dtype=np.float32))
         self.spike.step(y, row_trace, row_retrace)
         self.cnn.step(y, row_trace, row_retrace)
         logit = float(self.cnn.outputs[-1][0])
@@ -313,12 +352,29 @@ class CombinedDetector:
             if self.fired_by is None and self.best > 0:
                 self.fired_by = ("spike" if e_spike >= e_cnn else "network", y)
         p_deg = float(squash(4.0 * min(self.best, 30.0))) if y >= self.start else 0.0   # sigmoid(best)
-        class_logits = self.cnn.outputs[-1][2:6]             # the network's guess at the damage type
+        class_logits = self.cnn.outputs[-1][2:6].astype(np.float64)   # the network's per-line type guess
+        if self.fired_by is not None:
+            from .model import EVENT_AFTER
+            self.type_sum += class_logits - class_logits.max() - np.log(np.exp(class_logits - class_logits.max()).sum())
+            since = y - self.fired_by[1] + 1
+            if self.event_model and (since == EVENT_AFTER or y == self.n_lines - 1):
+                self.type_probs = self._classify_event()
+            class_logits = self.type_sum / since
         damaged = np.exp(class_logits - class_logits.max())
+        damaged = damaged / damaged.sum() if self.type_probs is None else self.type_probs
         probs = np.empty(N_CLASSES)
         probs[0] = 1.0 - p_deg
-        probs[1:] = p_deg * damaged / damaged.sum()
+        probs[1:] = p_deg * damaged
         return p_deg, probs
+
+    def finalize(self):
+        """Tip radius per line and surface estimate, from the lines already scanned."""
+        from .reconstruct import fit_radius_curve, reconstruct_surface
+        log_radius = np.array([out[6] for out in self.cnn.outputs], dtype=np.float64)
+        alarm = self.fired_by[1] if self.fired_by is not None else None
+        radius = fit_radius_curve(log_radius, alarm, self.start, context=self.context)
+        surface = reconstruct_surface(np.stack(self.traces), np.stack(self.retraces), radius, self.pixel)
+        return {"tip_radius_per_line": radius.astype(np.float32), "surface": surface}
 
 
 class CnnOnlyDetector(CnnDetector):

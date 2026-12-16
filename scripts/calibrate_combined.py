@@ -26,6 +26,7 @@ from tipdet.io import load_manifest, load_scan
 from tipdet.model import MODEL_DIR, RECEPTIVE_LINES, batch_outputs, load_net
 
 K_GRID = (1, 3, 5, 8)
+EVENT_MODEL = "event_v1"   # damage-type classifier used after the alarm (train_event_classifier.py)
 N_SPIKE_CANDIDATES = 4      # highest clean spike peaks tried as t_spike (plus: spike off)
 
 
@@ -101,7 +102,7 @@ def main():
             key = (float(lat.mean()), float(np.median(lat)))
             if np.isfinite(t_spike) and (best is None or key < best[0]):
                 best = (key, {"model": name, "k": k, "t_spike": float(t_spike), "t_cnn": t_cnn,
-                              "typical_startup": typical_startup})
+                              "typical_startup": typical_startup, "event_model": EVENT_MODEL})
     settings = best[1]
     (MODEL_DIR / "combined.json").write_text(json.dumps(settings, indent=2) + "\n")
     print("chosen:", settings)

@@ -104,3 +104,72 @@ def batch_outputs(net, trace, retrace, pixel_size_nm, device="cpu"):
     r = torch.as_tensor(np.asarray(retrace), dtype=torch.float32, device=device)
     out = net(prepare(t, r, float(pixel_size_nm)).unsqueeze(0))[0]
     return out.T.cpu().numpy()
+
+
+# --- damage-type classifier -------------------------------------------------------------
+# Looks at a fixed window of lines around the alarm: EVENT_BEFORE lines before it and
+# EVENT_AFTER lines from it on. The type is only scored on the last line of a scan, by
+# which time all of these lines have been scanned, so nothing here looks ahead.
+EVENT_BEFORE, EVENT_AFTER = 128, 96
+EVENT_LINES = EVENT_BEFORE + EVENT_AFTER
+N_DAMAGE_CLASSES = 4
+
+
+def event_window(trace, retrace, alarm_line):
+    """Cut the classifier window out of (lines, columns) arrays.
+
+    Returns trace and retrace windows of EVENT_LINES lines (zeros where the scan has no
+    line) and a 0/1 vector marking which window lines exist.
+    """
+    n_lines, n_columns = trace.shape
+    out = np.zeros((2, EVENT_LINES, n_columns), dtype=np.float32)
+    exists = np.zeros(EVENT_LINES, dtype=np.float32)
+    lo, hi = alarm_line - EVENT_BEFORE, alarm_line + EVENT_AFTER
+    a, b = max(lo, 0), min(hi, n_lines)
+    out[0, a - lo:b - lo] = trace[a:b]
+    out[1, a - lo:b - lo] = retrace[a:b]
+    exists[a - lo:b - lo] = 1.0
+    return out[0], out[1], exists
+
+
+def prepare_event(trace, retrace, exists, pixel_size_nm):
+    """(batch, EVENT_LINES, columns) windows -> (batch, 6, EVENT_LINES, columns) input.
+
+    Channels: the four of prepare(), the change of height from the previous line in nm
+    (an abrupt tip change shows up here as one bright line), and a 0/1 "line exists" plane.
+    """
+    x = prepare(trace, retrace, pixel_size_nm)
+    mask = exists[:, None, :, None]
+    both = mask * F.pad(mask[:, :, :-1], (0, 0, 1, 0))            # this line and the previous one exist
+    height = 10.0 * x[:, :1]
+    change = (height - F.pad(height[:, :, :-1], (0, 0, 1, 0))).clamp(-8.0, 8.0) * both
+    return torch.cat([x * mask, change, mask.expand(-1, 1, -1, x.shape[-1])], dim=1)
+
+
+class EventNet(nn.Module):
+    """Small 2D CNN: window around the alarm -> logits of the four damage types."""
+
+    def __init__(self):
+        super().__init__()
+        spec = ((24, (3, 7), (1, 2)), (32, (3, 5), (2, 2)), (48, (3, 3), (2, 2)),
+                (64, (3, 3), (2, 2)), (64, (3, 3), (2, 1)))
+        convs, channels = [], IN_CHANNELS + 2
+        for out, kernel, stride in spec:
+            convs += [nn.Conv2d(channels, out, kernel, stride=stride,
+                                padding=(kernel[0] // 2, kernel[1] // 2)), nn.BatchNorm2d(out), nn.ReLU()]
+            channels = out
+        self.convs = nn.Sequential(*convs)
+        rows = EVENT_LINES // 16                     # line axis is halved four times
+        self.head = nn.Sequential(nn.Linear(2 * channels * rows, 96), nn.ReLU(), nn.Dropout(0.2),
+                                  nn.Linear(96, N_DAMAGE_CLASSES))
+
+    def forward(self, x):
+        x = self.convs(x)                                        # (batch, 64, lines / 16, columns / 16)
+        pooled = torch.cat([x.amax(dim=-1), x.mean(dim=-1)], dim=1)   # keep the line order
+        return self.head(pooled.flatten(1))
+
+
+def load_event_net(name="event_v1", device="cpu"):
+    net = EventNet()
+    net.load_state_dict(torch.load(MODEL_DIR / f"{name}.pt", map_location=device, weights_only=True))
+    return net.to(device).eval()

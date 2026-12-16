@@ -58,6 +58,8 @@ def compact(report):
             "premature_rate_degraded": report["premature_rate_degraded"],
             "latency_valid_only_median": report["latency_lines_valid_triggers_only"]["median"],
             "macro_f1": report["macro_f1"],
+            "confusion_true_by_predicted": report["confusion_true_by_predicted"],
+            "radius_rmse_mean": report["radius_rmse_nm_classes_1_2"]["mean"],
             "by_class": report["by_class"]}
 
 
@@ -86,16 +88,20 @@ def evaluate(name, spec, manifests, pool):
 
 def table(results, key, title):
     head = ("| Detector | tau | False alarms (clean) | Valid / premature / missed | "
-            "Latency mean | Latency median | Median by class (blunt / fracture / double / debris) | ms per line |")
-    lines = [f"### {title}", "", head, "|" + " --- |" * 8]
+            "Latency mean | Latency median | Median by class (blunt / fracture / double / debris) | "
+            "Type macro-F1 | Radius RMSE nm | ms per line |")
+    lines = [f"### {title}", "", head, "|" + " --- |" * 10]
     for name, result in results.items():
         r = result[key]
         classes = " / ".join(f"{r['by_class'][CLASS_NAMES[c]]['latency_median']:.0f}" for c in range(1, 5))
         tau = "n/a" if r["tau"] > 1 else f"{r['tau']:.3f}"
         far = f"{round(r['false_alarm_rate_clean'] * r['n_clean'])} of {r['n_clean']}"
         speed = "n/a" if result["ms_per_line"] is None else f"{result['ms_per_line']:.2f}"
+        radius = r.get("radius_rmse_mean")
+        radius = "n/a" if radius is None else f"{radius:.1f}"
         lines.append(f"| {name} | {tau} | {far} | {r['valid']} / {r['premature']} / {r['missed']} | "
-                     f"{r['latency_mean']:.1f} | {r['latency_median']:.1f} | {classes} | {speed} |")
+                     f"{r['latency_mean']:.1f} | {r['latency_median']:.1f} | {classes} | "
+                     f"{r['macro_f1']:.2f} | {radius} | {speed} |")
     return "\n".join(lines) + "\n"
 
 
@@ -141,6 +147,10 @@ def main():
         "False alarms are counted on clean scans. The limit is 5 %: 1 of the 30 clean train scans, "
         "or 2 of the 40 clean public scans. Validation has only 10 clean scans, so a single false "
         "alarm there already reads as 10 %.", "",
+        "Type macro-F1 is over the 5 classes (clean = no alarm). Radius RMSE is the official one: "
+        "classes 1-2 only, lines from the true onset to the end; a detector without a radius "
+        "output is scored with the nominal 2 nm, as in the organizers' score.py. "
+        "ms per line includes the one-off reconstruction after the last line.", "",
         table(results, "val_tau_from_train",
               "Validation (50 scans), tau set on train only - the honest number"),
         table(results, "val_official_tau",
