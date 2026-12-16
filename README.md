@@ -54,67 +54,48 @@ change the image by more than 0.3 nm, and in 5 of the 40 public double-tip scans
 
 ## Approach for the Solution
 
-The detector (`CombinedDetector` in `src/tipdet/detectors.py`) works through each scan in four
-phases, in the order the lines arrive. Phases 1 and 2 decide when to raise the alarm; phases 3
-and 4 add extra information and never change the alarm.
+## Method
 
-At its core is a small **CNN** (convolutional neural network, `TipNet` in `src/tipdet/model.py`,
-59,000 parameters). It runs on every line from the start of the scan, reading the newest line
-and the 32 before it, never later ones. For each line it gives three outputs: a damage score,
-a guess of the tip radius, and a first guess at the damage type. It was trained only on 4,500
-scans we simulated with the organizers' simulator, never on the public scans.
-
-
-### Phase 1: Get to know the sample (first 10% of the scan)
-
-The tip is always healthy in the first 10% of a scan, so these lines show what this sample
-looks like with a good tip. Some samples, such as DNA, look a little "damaged" to the CNN even
-then. The detector notes the CNN's starting score and subtracts it from later scores, so the
-sample itself does not trigger an alarm.
-
-### Phase 2: Watch each new line (until the alarm)
-
-After every line, before the next one arrives, two checks run. If either fires, the alarm goes
-on and stays on.
-
-- **Spike check, for sudden damage.** A sample's surface changes smoothly from line to line;
-  a tip that breaks or picks up a particle changes the image all at once. A larger tip can
-  only make features look taller, never shorter. So this check looks for an upward jump between
-  two lines that is much bigger than any jump seen earlier in the scan. It usually fires one
-  line after the damage. It is simple statistics with one threshold, no neural network.
-- **CNN check, for slow or subtle damage.** The CNN's damage score catches what the spike
-  check misses, such as a tip that slowly gets blunter. It fires only if the score stays high
-  for three lines in a row.
-
-Both thresholds are set on the 150 training scans, as the pair that raises the alarm fastest
-while staying within the allowed 5% of false alarms on clean scans (`models/combined.json`).
-
-### Phase 3: Name the damage (after the alarm)
-
-A second, larger CNN (`EventNet`, 266,000 parameters) looks at the lines around the alarm
-(128 before, 96 after) and says which of the four kinds of damage it is. A scan with no alarm
-is reported as clean.
-
-### Phase 4: Estimate the tip and the true surface (after the last line)
-
-This is the only phase that uses the whole image.
-
-- **Tip size.** The CNN's per-line guesses of the tip radius are smoothed into one simple
-  curve: sharp, then growing (slowly or all at once), then steady.
-- **True surface.** The image is flattened (tilt, bow and line offsets removed), then the
-  blurring from the tip is undone using the estimated tip size (Villarrubia's surface
-  reconstruction). This cannot remove the "ghost" copies made by a double tip or debris.
-
-As a side check on four bead scans, we also estimated the tip's shape from the image alone
-before and after the alarm (Villarrubia's blind tip reconstruction).
-
-More detail:
-[the detector](notes/PHASE3_DETECTOR.md) ·
-[damage type, tip and surface](notes/PHASE4_SECONDARY.md) ·
-[which signals react to damage](notes/PHASE2_SIGNALS.md)
-
+The core is a small **CNN** (convolutional neural network; `TipNet` in `src/tipdet/model.py`,
+59k parameters). For each new scan line it reads that line plus the 32 before it (never later
+ones) and outputs a damage score, a tip-radius guess and a damage-type guess. It was trained
+only on 4,500 scans we simulated with the organizers' simulator, never on the public scans.
 
 ![The network alarm: a small causal CNN that reads the current scan line and the 32 before it, and gives a damage score, a tip apex radius and a first guess at the damage type for every line](results/figures/model_architecture.svg)
+
+The detector (`CombinedDetector` in `src/tipdet/detectors.py`) handles each scan in four phases.
+Phases 1–2 decide when to raise the alarm; phases 3–4 add information without changing it.
+
+1. **Learn the sample (first 10% of lines).** The tip is always healthy here. Some samples
+   (e.g. DNA) already look slightly "damaged" to the CNN, so this starting score is subtracted
+   from all later scores.
+2. **Watch each line (until the alarm).** Two checks run after every line; if either fires,
+   the alarm turns on and stays on.
+   - *Spike check (sudden damage):* surfaces change smoothly from line to line, and a larger
+     tip can only make features look taller. So a one-line upward jump much bigger than any
+     earlier jump in the scan means the tip changed. No neural network, one threshold; it
+     usually fires one line after the damage.
+   - *CNN check (slow or subtle damage, e.g. gradual blunting):* fires when the CNN's damage
+     score stays high for three lines in a row.
+
+   Both thresholds are set on the 150 training scans: fastest alarm while keeping false alarms
+   on clean scans within the allowed 5% (`models/combined.json`).
+3. **Name the damage (after the alarm).** A second CNN (`EventNet`, 266k parameters) reads
+   128 lines before and 96 after the alarm and picks one of the four damage types. No alarm
+   means "clean".
+4. **Estimate tip and surface (after the last line; the only phase using the whole image).**
+   The CNN's per-line radius guesses are smoothed into one curve (sharp → growing → steady).
+   The image is then flattened (tilt, bow, line offsets removed) and the tip blur is undone
+   with that radius (Villarrubia's surface reconstruction). Ghost copies from a double tip or
+   debris cannot be removed this way.
+
+Side check: on four bead scans, we estimated the tip shape from the image alone before and
+after the alarm (Villarrubia's blind tip reconstruction).
+
+More detail: [detector](notes/PHASE3_DETECTOR.md) ·
+[damage type, tip and surface](notes/PHASE4_SECONDARY.md) ·
+[signals that react to damage](notes/PHASE2_SIGNALS.md)
+
 
 
 ## Results
