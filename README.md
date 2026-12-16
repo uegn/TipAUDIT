@@ -12,22 +12,21 @@ the tip shape. If the tip apex changes part-way through a scan, the features ima
 that are distorted. At the line rates used here (1 to 2.5 Hz), a scan takes 7 to 17 minutes.
 
 The organizers released 200 labelled scans (150 training, 50 validation) and keep 50 more for
-a blind test. All of them are simulated: their simulator scans a known surface with a known
+a blind test. Their simulator scans a known surface with a known
 tip. In a damaged scan the tip changes at one line, the **onset**, and stays changed to the
 end, so the onset is known exactly.
 
 - **Samples.** Beads, pores, gratings, fibers, bacteria and DNA. Most of these surfaces are
-  synthetic. The only measured data are in 13 of the 200 public scans, where a real AFM image
-  of DNA serves as the surface; the simulator then scans it again with its own tip.
+  synthetic. Measured data are in 13 of the 200 public scans, where a real AFM image
+  serves as the surface; the simulator then scans it again with its own tip.
 - **Images.** 1024 × 1024 pixels at 1 or 5 nm per pixel, with trace and retrace for every
   line. They are raw topography: the simulator adds tilt, bow, drift, line-to-line offsets,
   noise and feedback tails behind steep edges, and nothing is levelled.
 
-There are 40 public scans of each of five kinds:
+Four kind of damaged tip:
 
 | Kind | What happens to the tip at the onset | What it does to the image |
 | --- | --- | --- |
-| Clean | Nothing | Nothing |
 | [Gradual blunting](results/figures/phase0_class1_gradual_blunting.png) | The apex radius grows a little with every line | Features slowly get wider and edges rounder |
 | [Abrupt fracture](results/figures/phase0_class2_abrupt_fracture.png) | The tip end breaks off, leaving a blunter or flat apex | Edges are suddenly rounder from one line to the next |
 | [Double tip](results/figures/phase0_class3_double_tip.png) | A second apex appears beside the first, up to about 40 nm away | Every feature gets an offset ghost copy |
@@ -47,8 +46,7 @@ first line where it says yes is the **alarm**.
 
 Why it is hard: a tip change is only visible where a scan line crosses a feature; a flat area
 looks the same with any tip. After the onset, gradual blunting takes a median of 7 lines to
-change the image by more than 0.3 nm, and in 5 of the 40 public double-tip scans the image
-never changes by that much.
+change the image by more than 0.3 nm, and in 5 of the 40 public double-tip scans the images are impossible to detect with human eyes.
 
 - Data and scoring rules: [notes/DATA_FACTS.md](notes/DATA_FACTS.md)
 - Two-page summary: [docs/SUMMARY.md](docs/SUMMARY.md)
