@@ -52,69 +52,61 @@ change the image by more than 0.3 nm, and in 5 of the 40 public double-tip scans
 - Two-page summary: [docs/SUMMARY.md](docs/SUMMARY.md)
 - Two-minute video script: [docs/VIDEO_SCRIPT.md](docs/VIDEO_SCRIPT.md)
 
-## Method
+## Approach for Solution
 
-The detector (`CombinedDetector` in `src/tipdet/detectors.py`) works through each scan in four
-phases, in the order the lines arrive. Phases 1 and 2 decide when to raise the alarm; phases 3
-and 4 add extra information and never change the alarm.
+The core is a small causal **CNN** (convolutional neural network; `TipNet` in
+`src/tipdet/model.py`, 59k parameters). "Causal" means the output for a line uses only that
+line and the 32 before it, never later ones.
 
-At its core is a small **CNN** (convolutional neural network, `TipNet` in `src/tipdet/model.py`,
-59,000 parameters). It runs on every line from the start of the scan, reading the newest line
-and the 32 before it, never later ones. For each line it gives three outputs: a damage score,
-a guess of the tip radius, and a first guess at the damage type. It was trained only on 4,500
-scans we simulated with the organizers' simulator, never on the public scans.
-
-
-### Phase 1: Get to know the sample (first 10% of the scan)
-
-The tip is always healthy in the first 10% of a scan, so these lines show what this sample
-looks like with a good tip. Some samples, such as DNA, look a little "damaged" to the CNN even
-then. The detector notes the CNN's starting score and subtracts it from later scores, so the
-sample itself does not trigger an alarm.
-
-### Phase 2: Watch each new line (until the alarm)
-
-After every line, before the next one arrives, two checks run. If either fires, the alarm goes
-on and stays on.
-
-- **Spike check, for sudden damage.** A sample's surface changes smoothly from line to line;
-  a tip that breaks or picks up a particle changes the image all at once. A larger tip can
-  only make features look taller, never shorter. So this check looks for an upward jump between
-  two lines that is much bigger than any jump seen earlier in the scan. It usually fires one
-  line after the damage. It is simple statistics with one threshold, no neural network.
-- **CNN check, for slow or subtle damage.** The CNN's damage score catches what the spike
-  check misses, such as a tip that slowly gets blunter. It fires only if the score stays high
-  for three lines in a row.
-
-Both thresholds are set on the 150 training scans, as the pair that raises the alarm fastest
-while staying within the allowed 5% of false alarms on clean scans (`models/combined.json`).
-
-### Phase 3: Name the damage (after the alarm)
-
-A second, larger CNN (`EventNet`, 266,000 parameters) looks at the lines around the alarm
-(128 before, 96 after) and says which of the four kinds of damage it is. A scan with no alarm
-is reported as clean.
-
-### Phase 4: Estimate the tip and the true surface (after the last line)
-
-This is the only phase that uses the whole image.
-
-- **Tip size.** The CNN's per-line guesses of the tip radius are smoothed into one simple
-  curve: sharp, then growing (slowly or all at once), then steady.
-- **True surface.** The image is flattened (tilt, bow and line offsets removed), then the
-  blurring from the tip is undone using the estimated tip size (Villarrubia's surface
-  reconstruction). This cannot remove the "ghost" copies made by a double tip or debris.
-
-As a side check on four bead scans, we also estimated the tip's shape from the image alone
-before and after the alarm (Villarrubia's blind tip reconstruction).
-
-More detail:
-[the detector](notes/PHASE3_DETECTOR.md) ·
-[damage type, tip and surface](notes/PHASE4_SECONDARY.md) ·
-[which signals react to damage](notes/PHASE2_SIGNALS.md)
-
+- **Input (4 channels per line):** levelled height, its slope along the line, trace − retrace,
+  and the pixel size (1 or 5 nm).
+- **Layers:** 5 convolutions (16 → 48 channels) that look only backwards in time; their
+  dilations (1, 1, 2, 4, 8 lines) give a 33-line view. Each line is then pooled (max + mean)
+  into 7 outputs: a damage score, 5 type scores (clean + 4 damage types) and the tip radius.
+- **Training:** 4,500 simulated strips of 320 lines, made with the organizers' simulator
+  (3,000 on their six sample types + 1,500 on look-alikes we built for the other public samples,
+  `src/tipdet/scenes.py`). A line is labelled "damaged" once the change is visible
+  (> 0.3 nm, the organizers' rule) within its 33-line view. AdamW, 30 epochs, GPU. Never
+  trained on the public scans.
 
 ![The detector works through each scan in four phases, shown on validation scan scan_val_007: get to know the sample, watch each new line, name the damage, estimate the tip and the true surface](results/figures/method_phases.svg)
+
+The detector (`CombinedDetector` in `src/tipdet/detectors.py`) handles each scan in four phases.
+Phases 1–2 decide when to raise the alarm; phases 3–4 add information without changing it.
+
+1. **Learn the sample (first 10% of lines).** The tip is always healthy here. Some samples
+   (e.g. DNA) already look slightly "damaged" to the CNN, so this starting score is subtracted
+   from all later scores.
+2. **Watch each line (until the alarm).** Two checks run after every line; if either fires,
+   the alarm turns on and stays on. Together they take about 2 ms per line on one CPU core,
+   while a line takes 0.4–1 s to scan.
+   - *Spike check (sudden damage):* surfaces change smoothly from line to line, and a larger
+     tip can only make features look taller. So a one-line upward jump, above the
+     trace/retrace noise and much bigger than any earlier jump in the scan, means the tip
+     changed. No neural network, one threshold, about 0.3 ms per line; it usually fires one
+     line after the damage.
+   - *CNN check (slow or subtle damage, e.g. gradual blunting):* fires when the CNN's damage
+     score stays high for three lines in a row.
+
+   Both thresholds are set together on the 150 training scans: the pair with the fastest alarm
+   that keeps false alarms on clean scans within the allowed 5% (`models/combined.json`).
+3. **Name the damage (after the alarm).** A second CNN (`EventNet`, 266k parameters; 5
+   convolution layers + 2 dense layers) reads 128 lines before and 96 after the alarm, plus
+   the line-to-line height change, and picks one of the four damage types. Trained on the
+   same simulated strips. No alarm means "clean".
+4. **Estimate tip and surface (after the last line; the only phase using the whole image).**
+   The CNN's per-line radius guesses are smoothed into one curve (sharp → growing → steady;
+   it stays sharp if there was no alarm). The image is then flattened (tilt, bow, line
+   offsets removed) and the tip blur is undone by erosion with that radius (Villarrubia's
+   surface reconstruction, or tip deconvolution). Ghost copies from a double tip or debris
+   cannot be removed this way.
+
+Side check: on four bead scans, we estimated the tip shape from the image alone before and
+after the alarm (Villarrubia's blind tip reconstruction, which gives an outer bound).
+
+More detail: [detector](notes/PHASE3_DETECTOR.md) ·
+[damage type, tip and surface](notes/PHASE4_SECONDARY.md) ·
+[signals that react to damage](notes/PHASE2_SIGNALS.md)
 
 
 ## Results
@@ -123,12 +115,6 @@ We tested on the organizers' 50 public validation scans (40 damaged, 10 clean). 
 fed to the detector line by line and scored with the organizers' own code. All thresholds,
 ours and the baseline's, were set on the 150 public training scans only.
 
-How to read the table:
-
-- **Delay** is the number of scan lines between the true onset and the alarm.
-- **Caught** means the alarm came at or after the onset, however late.
-- A scan with no alarm, or with an alarm before the onset, still counts in the median and the
-  mean. Its delay is all the lines left after the onset.
 
 | | Organizers' baseline | **Ours** |
 | --- | ---: | ---: |
