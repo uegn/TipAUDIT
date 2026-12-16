@@ -79,6 +79,8 @@ the rest of the scan.
    samples look blunt to the network from the first line. Whatever damage score it gives
    there, above that of a typical clean scan, is subtracted from its later scores.
 
+![The network alarm: a small causal CNN that reads the current scan line and the 32 before it, and gives a damage score, a tip apex radius and a first guess at the damage type for every line](results/figures/model_architecture.svg)
+
 The secondary outputs:
 
 - **Damage type.** After the alarm, a second small network names the type (gradual blunting,
