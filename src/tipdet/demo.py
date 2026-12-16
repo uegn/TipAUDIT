@@ -25,7 +25,7 @@ ONSET, ALARM = "#257de0", "#ec4647"
 INK, INK2, GRID, EMPTY = "#191919", "#666666", "#e4e4e4", "#f3f3f3"
 FLOOR = -6.0                                      # the evidence axis is clipped here
 ALARM_NAMES = {"spike": "spike alarm (sudden jump)", "network": "network (blurred look)"}
-TYPE_LABELS = [name.replace("_", " ") for name in CLASS_NAMES[1:]]
+TYPE_LABELS = [name.replace("_", " ").capitalize() for name in CLASS_NAMES[1:]]
 
 
 def stream(entry, factory=CombinedDetector):
@@ -82,37 +82,37 @@ class LiveView:
         self.onset_text = ax.text(8, 0, "", color=ONSET, fontsize=9, va="bottom", bbox=box, visible=False)
         self.alarm_text = ax.text(self.m - 8, 0, "", color=ALARM, fontsize=9, va="top", ha="right", bbox=box,
                                   visible=False)
-        ax.set_ylabel("scan line", color=INK2)
-        ax.set_title(f"image so far  ({entry['scan_id']}, {entry['pixel_size_nm']:g} nm per pixel)",
+        ax.set_ylabel("Scan line", color=INK2)
+        ax.set_title(f"Image so far  ({entry['scan_id']}, {entry['pixel_size_nm']:g} nm per pixel)",
                      loc="left", fontsize=10, color=INK)
         ax.tick_params(colors=INK2, length=0, labelbottom=False)
 
         ax = self.ax_evidence
         lines = np.arange(self.n)
-        self.network_line, = ax.plot(lines, self.evidence[:, 1], color=NETWORK, lw=2, label="network evidence")
-        self.spike_line, = ax.plot(lines, self.evidence[:, 0], color=SPIKE, lw=1.2, label="spike evidence")
+        self.network_line, = ax.plot(lines, self.evidence[:, 1], color=NETWORK, lw=2, label="Network evidence")
+        self.spike_line, = ax.plot(lines, self.evidence[:, 0], color=SPIKE, lw=1.2, label="Spike evidence")
         ax.axhline(self.threshold, color=INK2, lw=1, ls=(0, (4, 3)))
-        ax.text(8, self.threshold + 0.2, "alarm threshold", color=INK2, fontsize=9, ha="left", va="bottom")
+        ax.text(8, self.threshold + 0.2, "Alarm threshold", color=INK2, fontsize=9, ha="left", va="bottom")
         self.alarm_dot, = ax.plot([], [], "o", ms=9, mec="white", mew=2, zorder=5)
         self.onset_evidence = ax.axvline(0, color=ONSET, lw=1.5, visible=False)
         self.alarm_evidence = ax.axvline(0, color=ALARM, lw=1.5, ls=(0, (4, 3)), visible=False)
         ax.set_xlim(0, self.n - 1)
         ax.set_ylim(FLOOR, 4.0)
-        ax.set_xlabel("scan line", color=INK2)
-        ax.set_title("evidence of damage", loc="left", fontsize=10, color=INK)
-        ax.legend(frameon=False, fontsize=9, labelcolor=INK, loc="lower right", bbox_to_anchor=(1.0, 0.99), ncol=2,
+        ax.set_xlabel("Scan line", color=INK2)
+        ax.set_title("Evidence of damage", loc="left", fontsize=10, color=INK, pad=20)
+        ax.legend(frameon=False, fontsize=9, labelcolor=INK, loc="lower left", bbox_to_anchor=(0.0, 1.0), ncol=2,
                   borderaxespad=0, handlelength=1.6, columnspacing=1.2)
         ax.grid(axis="y", color=GRID, lw=0.8)
 
         ax = self.ax_type
         self.bars = ax.barh(np.arange(4), np.zeros(4), color=INK2, height=0.62)
         self.bar_texts = [ax.text(0, i, "", color=INK, fontsize=9, va="center") for i in range(4)]
-        self.type_note = ax.text(0.5, 1.5, "no alarm so far", color=INK2, fontsize=10, ha="center", va="center")
+        self.type_note = ax.text(0.5, 1.5, "No alarm so far", color=INK2, fontsize=10, ha="center", va="center")
         ax.set_yticks(np.arange(4), TYPE_LABELS)
         ax.invert_yaxis()
         ax.set_xlim(0, 1.0)
         ax.set_xticks([0, 0.5, 1.0], ["0%", "50%", "100%"])
-        ax.set_title("damage type", loc="left", fontsize=10, color=INK)
+        ax.set_title("Damage type", loc="left", fontsize=10, color=INK)
         for ax in (self.ax_evidence, self.ax_type):
             ax.tick_params(colors=INK2, length=0)
             for side in ("top", "right", "left"):
@@ -143,24 +143,24 @@ class LiveView:
         y = self.y
         if self.alarm is not None:
             best = TYPE_LABELS[int(np.argmax(self.type_probs))]
-            title = f"ALARM at line {self.alarm}  ·  raised by the {ALARM_NAMES.get(self.fired_by, 'detector')}"
-            note = f"line {y + 1} of {self.n}  ·  damage type: {best}"
+            title = f"ALARM at line {self.alarm}  ·  Raised by the {ALARM_NAMES.get(self.fired_by, 'detector')}"
+            note = f"Line {y + 1} of {self.n}  ·  Damage type: {best}"
             if self.onset >= 0:
                 delay = self.alarm - self.onset
-                note += (f"  ·  true onset was line {self.onset}: caught {delay} line{'s' if delay != 1 else ''} later"
-                         if delay >= 0 else f"  ·  true onset is line {self.onset}: this alarm is {-delay} lines early")
+                note += (f"  ·  True onset was line {self.onset}: caught {delay} line{'s' if delay != 1 else ''} later"
+                         if delay >= 0 else f"  ·  True onset is line {self.onset}: this alarm is {-delay} lines early")
             elif self.true_class == 0:
-                note += "  ·  this scan is clean: false alarm"
+                note += "  ·  This scan is clean: false alarm"
             return title, note
         if y < (self.first_possible or 0):
-            return (f"Line {y + 1} of {self.n}  ·  getting to know this scan",
-                    "damage cannot start in the first 10% of a scan, so these lines show what a healthy tip sees here")
-        note = "watching every new line with two alarms"
+            return (f"Line {y + 1} of {self.n}  ·  Getting to know this scan",
+                    "Damage cannot start in the first 10% of a scan, so these lines show what a healthy tip sees here")
+        note = "Watching every new line with two alarms"
         if 0 <= self.onset <= y:
-            note = f"true onset was line {self.onset}: not caught so far ({y - self.onset} lines)"
+            note = f"True onset was line {self.onset}: not caught so far ({y - self.onset} lines)"
         elif y == self.n - 1 and self.true_class == 0:
-            note = "scan finished without an alarm, and the scan is indeed clean"
-        return f"Line {y + 1} of {self.n}  ·  tip looks healthy", note
+            note = "Scan finished without an alarm, and the scan is indeed clean"
+        return f"Line {y + 1} of {self.n}  ·  Tip looks healthy", note
 
     def draw(self):
         y = self.y
@@ -177,20 +177,22 @@ class LiveView:
                 artist.set_visible(True)
             self.onset_image.set_ydata([self.onset, self.onset])
             self.onset_evidence.set_xdata([self.onset, self.onset])
-            self.onset_text.set(visible=True, y=self.onset - 8, text=f"true onset: line {self.onset}")
+            self.onset_text.set(visible=True, y=self.onset - 8, text=f"True onset: line {self.onset}")
         if self.alarm is not None:
             for artist in (self.alarm_image, self.alarm_evidence):
                 artist.set_visible(True)
             self.alarm_image.set_ydata([self.alarm, self.alarm])
             self.alarm_evidence.set_xdata([self.alarm, self.alarm])
-            self.alarm_text.set(visible=True, y=self.alarm + 8, text=f"alarm: line {self.alarm}")
+            self.alarm_text.set(visible=True, y=self.alarm + 8, text=f"Alarm: line {self.alarm}")
             which = 0 if self.fired_by == "spike" else 1
             self.alarm_dot.set_data([self.alarm], [self.evidence[self.alarm, which]])
             self.alarm_dot.set_color(SPIKE if which == 0 else NETWORK)
             self.type_note.set_visible(False)
             for bar, text, value in zip(self.bars, self.bar_texts, self.type_probs):
                 bar.set_width(float(value))
-                text.set(x=min(float(value) + 0.015, 0.9), text=f"{100 * value:.0f}%")
+                inside = float(value) > 0.85              # long bar: label inside, in white
+                text.set(x=float(value) - 0.015 if inside else float(value) + 0.015, text=f"{100 * value:.0f}%",
+                         ha="right" if inside else "left", color="white" if inside else INK)
         title, note = self.status()
         self.title.set_text(title)
         self.title.set_color(ALARM if self.alarm is not None else INK)
