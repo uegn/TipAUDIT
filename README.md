@@ -1,15 +1,53 @@
 # Catching AFM tip damage within a few scan lines
 
 ML for Microscopy Hackathon 3 (December 2026), Challenge 3.10: SPM Tip Degradation Detection.
+The data are AFM topography images. We write "damage" where the organizers write "degradation".
 
-![One scan streamed line by line: the tip fractures at line 340 and the alarm fires at line 341](results/figures/demo_scan_val_042.gif)
+![One simulated AFM scan streamed line by line: the tip fractures at line 340 and the alarm fires at line 341](results/figures/demo_scan_val_042.gif)
 
-## Problem
+## What's in the dataset?
 
-An AFM builds its image one scan line at a time. If the tip blunts, fractures, grows a second
-apex or picks up debris part-way through, every later line is distorted. The task is to raise
-an alarm **online**, as few lines as possible after the damage starts, using only the lines
-scanned so far. Secondary tasks: name the damage type and reconstruct the tip after the onset.
+An AFM topography image is acquired one scan line at a time, and it is the surface dilated by
+the tip shape. If the tip apex changes part-way through a scan, the features imaged after
+that are distorted. At the line rates used here (1 to 2.5 Hz), a scan takes 7 to 17 minutes.
+
+The organizers released 200 labelled scans (150 training, 50 validation) and keep 50 more for
+a blind test. All of them are simulated: their simulator scans a known surface with a known
+tip. In a damaged scan the tip changes at one line, the **onset**, and stays changed to the
+end, so the onset is known exactly.
+
+- **Samples.** Beads, pores, gratings, fibers, bacteria and DNA. Most of these surfaces are
+  synthetic. The only measured data are in 13 of the 200 public scans, where a real AFM image
+  of DNA serves as the surface; the simulator then scans it again with its own tip.
+- **Images.** 1024 × 1024 pixels at 1 or 5 nm per pixel, with trace and retrace for every
+  line. They are raw topography: the simulator adds tilt, bow, drift, line-to-line offsets,
+  noise and feedback tails behind steep edges, and nothing is levelled.
+
+There are 40 public scans of each of five kinds:
+
+| Kind | What happens to the tip at the onset | What it does to the image |
+| --- | --- | --- |
+| Clean | Nothing | Nothing |
+| [Gradual blunting](results/figures/phase0_class1_gradual_blunting.png) | The apex radius grows a little with every line | Features slowly get wider and edges rounder |
+| [Abrupt fracture](results/figures/phase0_class2_abrupt_fracture.png) | The tip end breaks off, leaving a blunter or flat apex | Edges are suddenly rounder from one line to the next |
+| [Double tip](results/figures/phase0_class3_double_tip.png) | A second apex appears beside the first, up to about 40 nm away | Every feature gets an offset ghost copy |
+| [Debris pickup](results/figures/phase0_class4_debris_pickup.png) | A particle sticks to the tip | Every feature takes on part of the particle's shape |
+
+## What the detector must do
+
+The scan is streamed: the detector gets one line, and must answer before the next line is
+released. Its answer is the probability that the tip is damaged, plus a probability for each
+damage type. The first line where the damage probability crosses a threshold is the **alarm**.
+
+- **Main task: raise the alarm as few lines as possible after the onset.** This is scored as
+  the delay in scan lines. An alarm before the onset counts like a miss, and at most 5% of
+  clean scans may raise one.
+- **Secondary tasks.** Name the damage type and, after the last line, estimate the tip apex
+  radius on each line and the true surface.
+
+What makes it hard: a tip change only shows where a line crosses a feature. Gradual blunting
+takes a median of 7 lines to change the image by more than 0.3 nm, and 5 of the 40 public
+double-tip scans never do.
 
 - Data and scoring rules: [notes/DATA_FACTS.md](notes/DATA_FACTS.md)
 - Two-page summary: [docs/SUMMARY.md](docs/SUMMARY.md)
@@ -17,22 +55,44 @@ scanned so far. Secondary tasks: name the damage type and reconstruct the tip af
 
 ## Method
 
-The detector (`CombinedDetector` in `src/tipdet/detectors.py`) watches every new line with two
-alarms and fires when either one does.
+The detector (`CombinedDetector` in `src/tipdet/detectors.py`) runs two tests on
+every new line, the spike alarm and the network alarm, and raises the alarm as soon as either
+one fires. Once raised, the alarm stays on for the rest of the scan.
 
-1. **Spike alarm.** A damaged tip can only add height, and the sample changes smoothly from
-   one line to the next. A sudden upward jump across a line, larger than anything seen earlier
-   in the same scan, fires the alarm on the line after an abrupt change. No training.
-2. **Network alarm.** A small causal CNN (59,000 parameters) looks at the last 33 lines and
-   reacts to the blurred or doubled look of slow blunting and weak changes. It is trained only
-   on scans made with the organizers' simulator, never on the public scans.
-3. **Each scan is its own control.** Damage cannot start in the first 10% of a scan, so the
-   network's suspicion there is subtracted from its later scores.
+1. **Spike alarm.** Because the image is the surface dilated by the tip (tip convolution), a
+   tip that has just become larger (blunter, or with a second apex or a particle on it) can
+   only raise the measured height relative to the background, never lower it: features get
+   wider and pits shallower. The surface itself
+   changes smoothly from one line to the next. So the alarm looks for a sudden height jump
+   between consecutive lines that is upward only, stands out of the noise and is several times
+   larger than any earlier jump in the same scan. It fires on the line after an abrupt tip
+   change. It has no trained weights, only a calibrated threshold.
+2. **Network alarm.** A small convolutional neural network (CNN, 59,000 parameters) sees the
+   current line and the 32 before it, never a later one (it is causal). It covers what the
+   spike alarm misses: gradual blunting and small changes with no sudden jump. It fires only
+   when its damage score stays high for three lines in a row. It is trained only on 4,500 short
+   scans we simulated ourselves with the organizers' simulator (on their surface types and on
+   look-alike surfaces of our own), never on the 200 public scans (150 training, 50 validation)
+   the organizers released.
+3. **Each scan is its own control.** In this challenge the onset never falls in the first 10%
+   of a scan, so those lines always show an undamaged tip. If the network's damage score there
+   is already higher than on a typical clean scan (some surfaces simply look blunt to it), that
+   excess is subtracted from its later scores.
 
-After the alarm, a second small network names the damage type from the lines around the
-alarm. After the scan, the detector estimates the tip radius per line and a levelled,
-tip-corrected surface. Villarrubia's blind tip reconstruction compares the tip shape before
-and after the alarm.
+Once the alarm is raised, a second small network names the damage type (gradual blunting,
+abrupt fracture, double tip or debris pickup) from a 224-line window around the alarm line:
+the 128 lines before it and the 96 lines from it on. Its answer therefore comes once those
+lines have been scanned, or at the end of the scan.
+
+After the last line, the detector returns two estimates. The first is the tip apex radius
+on each line: the alarm network's per-line guess, smoothed by a simple curve fit. The second
+is the surface: the image is levelled (line offsets, tilt and bow removed) and then eroded
+with a single-apex tip of that radius (Villarrubia's surface reconstruction, or tip
+deconvolution). This cannot remove the ghost features of a double tip or debris.
+
+Separately, as an offline check on four public bead scans, we ran our own implementation of
+Villarrubia's blind tip reconstruction on the lines before and after the alarm. It estimates
+an outer bound on the tip shape from the image alone.
 
 - How the detector works, and what it still gets wrong: [notes/PHASE3_DETECTOR.md](notes/PHASE3_DETECTOR.md)
 - Damage type, tip radius, surface and tip shape: [notes/PHASE4_SECONDARY.md](notes/PHASE4_SECONDARY.md)
@@ -40,32 +100,49 @@ and after the alarm.
 
 ## Results
 
-The 50 validation scans (40 damaged, 10 clean), streamed line by line through the organizers'
-harness and scored with their code. Thresholds were set on the training scans only.
+The numbers are for the organizers' 50 public validation scans (40 damaged, 10 clean). Each
+scan was streamed line by line through the organizers' harness and scored with their code.
+Thresholds, for our detector and for the baseline (0.50), were set on the 150 public training
+scans only.
+
+Delay is the number of scan lines from the true onset to the alarm, and "caught" means the
+alarm came at or after the onset, however late. A scan with no alarm, or with an alarm before
+the onset, is not left out of the median and mean: it counts as all the lines left after the
+onset.
 
 | | Organizers' baseline | **Ours** |
 | --- | ---: | ---: |
 | Damaged scans caught (of 40) | 16 | **33** |
 | Median delay, lines | 184 | **2.5** |
 | Mean delay, lines | 283.2 | **112.7** |
-| Caught within 1 line (of 40) | 0 | **20** |
-| False alarms on clean scans (of 10) | 1 | 1 |
-| Damage type, macro-F1 | 0.25 | **0.78** |
-| Tip radius error, nm | 11.4 | 11.6 |
+| Caught on the onset line or the next (of 40) | 0 | **20** |
+| Clean scans with a false alarm (of 10) | 1 | 1 |
+| Damage type, macro-F1 (5 classes including clean; 1 is perfect) | 0.25 | **0.78** |
+| Tip apex radius error (RMSE), nm (blunting and fracture scans) | 11.4 | 11.6 |
 
-![Share of damaged validation scans caught within N lines](results/figures/phase5_summary.png)
+![Share of damaged validation scans caught within N lines of the onset](results/figures/phase5_summary.png)
 
-The detector needs about 2 ms per line on one CPU core when it runs alone. The "ms per line"
-column in `results/metrics.md` is higher, because that run streams 10 scans in parallel and
-includes the one-off reconstruction after the last line.
+The detector needs about 2 ms per line on one CPU core when a single scan is processed on its
+own. The "ms per line" column in `results/metrics.md` is higher, because that run processed 10
+scans in parallel and includes the radius and surface estimates, which are computed once after
+the last line.
 
 Known limits:
 
-- **Slow blunting and faint changes are caught late.** Six of 40 damaged validation scans
-  were missed, and one alarm came before the onset.
-- **False alarms are at the 5% limit:** 2 of the 40 public clean scans raise an alarm.
-- **Tip reconstruction only matches the organizers' baseline.**
-- **The 90° rescan is not used,** because the detector interface offers no way to request it.
+- **Gradual blunting and small changes are caught late.** Blunting is caught in 9 of 10 scans,
+  but a median of 88 lines after the onset. Six of the 40 damaged validation scans were missed
+  (three of them double tips), and one alarm came before the onset.
+- **False alarms are at the 5% limit, not below it:** 2 of the 40 public clean scans raise an
+  alarm (1 of 30 training, 1 of 10 validation).
+- **Our tip radius and surface estimates are on par with the organizers' baseline, not better.**
+  The surface could only be scored on scans we simulated ourselves, because the public scans
+  come without the true surface. The blind tip reconstruction was not compared with a baseline;
+  it gives an outer bound on the tip shape and needs features sharper than the tip (beads
+  work; gratings and pores do not).
+- **The 90° rescan is not used.** A second scan with the fast and slow scan axes swapped
+  separates scan-direction artifacts (feedback tails, line noise) from tip and surface
+  features. The organizers' simulator offers one, but the detector interface has no way to
+  request it.
 
 Full tables and figures:
 
@@ -75,7 +152,7 @@ Full tables and figures:
 - Damage-type confusion matrices: [results/phase4_classification.md](results/phase4_classification.md)
 - Radius and surface on simulated scans: [results/phase4_reconstruction.md](results/phase4_reconstruction.md)
 - Blind tip reconstruction: [results/phase4_tip_reconstruction.md](results/phase4_tip_reconstruction.md)
-- Why the alarm fired, one scan per class: `results/figures/phase3_alarm_examples.png`
+- Why the alarm fired, one scan per damage type plus one clean scan: `results/figures/phase3_alarm_examples.png`
 
 ## How to run
 
@@ -135,24 +212,23 @@ This runs the organizers' `blind_submit.py` with our detector and writes `predic
 .\py.cmd scripts\phase5_summary_figure.py    # headline results figure -> results/figures/
 .\py.cmd scripts\make_demo_gif.py scan_val_042  # demo animation of one scan -> results/figures/
 .\py.cmd scripts\phase3_tradeoff.py          # delay versus false alarms -> results/phase3_tradeoff.*
-.\py.cmd scripts\phase3_explain.py           # why the alarm fired, one scan per class -> results/figures/
+.\py.cmd scripts\phase3_explain.py           # why the alarm fired, one scan per damage type plus one clean -> results/figures/
 .\py.cmd scripts\phase4_classification.py    # damage-type confusion matrices -> results/phase4_classification.md
 .\py.cmd scripts\phase4_tip_reconstruction.py   # blind tip reconstruction before/after the alarm -> results/figures/
 .\py.cmd scripts\phase4_reconstruction_eval.py  # radius and surface scored on simulated scans (about 8 min)
 .\py.cmd scripts\train_event_classifier.py --name event_v1   # damage-type classifier (about 25 min on a GPU)
 .\py.cmd scripts\make_sim_data.py --n 3000 --name train   # simulated training strips (about 18 min)
 .\py.cmd scripts\train_cnn.py --name cnn_v2 --train train,trainx --holdout holdout,holdoutx --epochs 30   # about 70 min on a GPU
-.\py.cmd scripts\eval_model_real.py cnn_v2   # quick offline check of a trained network on the real scans
+.\py.cmd scripts\eval_model_real.py cnn_v2   # quick offline check of a trained network on the public scans
 .\py.cmd scripts\phase2_signals.py           # rank the per-line signals -> results/phase2_* (about 2 min)
-.\py.cmd scripts\phase0_explore.py           # dataset facts + figures -> results/
-```
+.\py.cmd scripts\phase0_explore.py           # dataset facts + figures -> results/```
 
 ## Layout
 
 | Path | What |
 | --- | --- |
-| `evaluate.py` | Replays every scan line by line through each detector and scores it the official way |
-| `src/tipdet/` | Our code (`detectors.py`: detectors, `model.py`: the two small networks, `reconstruct.py`: radius, surface and tip shape, `demo.py`: live demo, `scenes.py`: extra practice scenes, `features.py`: per-line signals, `evaluation.py`: streaming + scoring, `io.py`: data loading) |
+| `evaluate.py` | Replays every public scan line by line through each detector and scores it with the organizers' code |
+| `src/tipdet/` | Our code (`detectors.py`: detectors, `model.py`: the two small networks, `reconstruct.py`: radius fit, surface reconstruction and blind tip reconstruction, `demo.py`: live demo, `scenes.py`: our own synthetic surfaces for training data, `features.py`: per-line signals, `evaluation.py`: streaming + scoring, `io.py`: data loading) |
 | `models/` | Trained network weights and the detector's thresholds (`combined.json`) |
 | `scripts/` | Entry points that reproduce results |
 | `notebooks/` | `demo.ipynb`: the alarm firing live on single scans |
@@ -165,11 +241,15 @@ This runs the organizers' `blind_submit.py` with our detector and writes `predic
 ## Rules we hold ourselves to
 
 - **Online only.** A detector sees one line at a time and decides with lines `0..y` only.
-  `tests/test_causality.py` fails if a detector's output changes when later lines are swapped out.
-- **No leakage.** The networks are trained on simulated scans only. Thresholds are set on the
-  training scans; validation is only used to report.
-- **Blind-test ready.** Detectors never see `sample_source` / `sample_category`, because the
-  grading set does not provide them.
+  `tests/test_causality.py` fails if a detector's output for a line changes when the lines
+  after it are replaced by decoys. Only the radius and surface estimates, made after the last
+  line, use the whole image.
+- **No leakage.** The networks are trained only on scans we simulated ourselves, never on the
+  public scans. Thresholds are set on the public training scans only. Nothing was fitted on
+  the validation scans, but we compared design variants on validation numbers, so validation
+  is not a fully untouched test.
+- **Blind-test ready.** Detectors never see `sample_source` / `sample_category` (the labels
+  saying what kind of sample a scan shows), because the blind test set does not provide them.
 - **Reproducible.** Fixed seeds, pinned environment, one command for every reported number.
 
 Open questions for the organizers: [notes/QUESTIONS_FOR_SLACK.md](notes/QUESTIONS_FOR_SLACK.md)
