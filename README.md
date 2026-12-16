@@ -114,7 +114,7 @@ More detail:
 [which signals react to damage](notes/PHASE2_SIGNALS.md)
 
 
-![The network alarm: a small causal CNN that reads the current scan line and the 32 before it, and gives a damage score, a tip apex radius and a first guess at the damage type for every line](results/figures/model_architecture.svg)
+![The detector works through each scan in four phases, shown on validation scan scan_val_007: get to know the sample, watch each new line, name the damage, estimate the tip and the true surface](results/figures/method_phases.svg)
 
 
 ## Results
