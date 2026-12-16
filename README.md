@@ -54,51 +54,69 @@ change the image by more than 0.3 nm, and in 5 of the 40 public double-tip scans
 
 ## Method
 
-The detector (`CombinedDetector` in `src/tipdet/detectors.py`) checks every new line in two
-ways and raises the alarm as soon as either check fires. Once raised, the alarm stays on for
-the rest of the scan.
+The detector (`CombinedDetector` in `src/tipdet/detectors.py`) works through each scan in four
+phases, in the order the lines arrive. Phases 1 and 2 decide when to raise the alarm; phases 3
+and 4 add extra information and never change the alarm.
 
-1. **Spike alarm, for sudden tip changes.** A surface changes smoothly from one scan line to
-   the next; a tip that breaks or picks something up does not. And because the image is the
-   surface dilated by the tip, a tip that has just become larger can only raise the measured
-   height relative to the background, never lower it. So this alarm looks for a sudden jump
-   between two consecutive lines that goes upward only, is clearly above the noise, and is
-   several times larger than any jump seen earlier in the same scan. It fires one line after
-   an abrupt tip change. It is not a neural network: it has a single threshold, set on the
-   training scans.
-2. **Network alarm, for slow or subtle changes.** A small neural network (a CNN with 59,000
-   parameters) looks at the current line together with the 32 lines before it, never at later
-   lines. It catches what the spike alarm cannot: gradual blunting, and small changes with no
-   sudden jump. It fires only when its damage score stays high for three lines in a row. We
-   trained it only on 4,500 short scans that we made ourselves with the organizers' simulator,
-   never on the 200 public scans.
-3. **The start of each scan is the reference.** In this challenge the tip never changes in the
-   first 10% of a scan, so those lines show what the sample looks like with a good tip. Some
-   samples look blunt to the network from the first line. Whatever damage score it gives
-   there, above that of a typical clean scan, is subtracted from its later scores.
+At its core is a small **CNN** (convolutional neural network, `TipNet` in `src/tipdet/model.py`,
+59,000 parameters). It runs on every line from the start of the scan, reading the newest line
+and the 32 before it, never later ones. For each line it gives three outputs: a damage score,
+a guess of the tip radius, and a first guess at the damage type. It was trained only on 4,500
+scans we simulated with the organizers' simulator, never on the public scans.
 
 ![The network alarm: a small causal CNN that reads the current scan line and the 32 before it, and gives a damage score, a tip apex radius and a first guess at the damage type for every line](results/figures/model_architecture.svg)
 
-The secondary outputs:
+### Phase 1: Get to know the sample (first 10% of the scan)
 
-- **Damage type.** After the alarm, a second small network names the type (gradual blunting,
-  abrupt fracture, double tip or debris pickup) from the 128 lines before the alarm line and
-  the 96 lines from it on. Its answer comes once those lines have been scanned, or at the end
-  of the scan.
-- **Tip apex radius.** After the last line, the network's estimate of the radius on each line,
-  smoothed by a simple curve fit.
-- **True surface.** After the last line, the image is levelled (line offsets, tilt and bow
-  removed) and then eroded with a single-apex tip of the estimated radius. This is
-  Villarrubia's surface reconstruction, also called tip deconvolution. It cannot remove the
-  ghosts of a double tip or debris.
+The tip is always healthy in the first 10% of a scan, so these lines show what this sample
+looks like with a good tip. Some samples, such as DNA, look a little "damaged" to the CNN even
+then. The detector notes the CNN's starting score and subtracts it from later scores, so the
+sample itself does not trigger an alarm.
 
-Separately, as an offline check on four public bead scans, we ran our own implementation of
-Villarrubia's blind tip reconstruction on the lines before and after the alarm. It estimates
-an outer bound on the tip shape from the image alone.
+### Phase 2: Watch each new line (until the alarm)
 
-- How the detector works, and what it still gets wrong: [notes/PHASE3_DETECTOR.md](notes/PHASE3_DETECTOR.md)
-- Damage type, tip radius, surface and tip shape: [notes/PHASE4_SECONDARY.md](notes/PHASE4_SECONDARY.md)
-- Which per-line signals react to the onset: [notes/PHASE2_SIGNALS.md](notes/PHASE2_SIGNALS.md)
+After every line, before the next one arrives, two checks run. If either fires, the alarm goes
+on and stays on.
+
+- **Spike check, for sudden damage.** A sample's surface changes smoothly from line to line;
+  a tip that breaks or picks up a particle changes the image all at once. A larger tip can
+  only make features look taller, never shorter. So this check looks for an upward jump between
+  two lines that is much bigger than any jump seen earlier in the scan. It usually fires one
+  line after the damage. It is simple statistics with one threshold, no neural network.
+- **CNN check, for slow or subtle damage.** The CNN's damage score catches what the spike
+  check misses, such as a tip that slowly gets blunter. It fires only if the score stays high
+  for three lines in a row.
+
+Both thresholds are set on the 150 training scans, as the pair that raises the alarm fastest
+while staying within the allowed 5% of false alarms on clean scans (`models/combined.json`).
+
+### Phase 3: Name the damage (after the alarm)
+
+A second, larger CNN (`EventNet`, 266,000 parameters) looks at the lines around the alarm
+(128 before, 96 after) and says which of the four kinds of damage it is. A scan with no alarm
+is reported as clean.
+
+### Phase 4: Estimate the tip and the true surface (after the last line)
+
+This is the only phase that uses the whole image.
+
+- **Tip size.** The CNN's per-line guesses of the tip radius are smoothed into one simple
+  curve: sharp, then growing (slowly or all at once), then steady.
+- **True surface.** The image is flattened (tilt, bow and line offsets removed), then the
+  blurring from the tip is undone using the estimated tip size (Villarrubia's surface
+  reconstruction). This cannot remove the "ghost" copies made by a double tip or debris.
+
+As a side check on four bead scans, we also estimated the tip's shape from the image alone
+before and after the alarm (Villarrubia's blind tip reconstruction).
+
+More detail:
+[the detector](notes/PHASE3_DETECTOR.md) ·
+[damage type, tip and surface](notes/PHASE4_SECONDARY.md) ·
+[which signals react to damage](notes/PHASE2_SIGNALS.md)
+
+
+![The network alarm: a small causal CNN that reads the current scan line and the 32 before it, and gives a damage score, a tip apex radius and a first guess at the damage type for every line](results/figures/model_architecture.svg)
+
 
 ## Results
 
