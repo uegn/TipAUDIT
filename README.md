@@ -35,19 +35,20 @@ There are 40 public scans of each of five kinds:
 
 ## What the detector must do
 
-The scan is streamed: the detector gets one line, and must answer before the next line is
-released. Its answer is the probability that the tip is damaged, plus a probability for each
-damage type. The first line where the damage probability crosses a threshold is the **alarm**.
+The detector watches the scan while it is being acquired, like an operator at the microscope.
+After each new line it must say whether the tip has changed, before it sees the next line. The
+first line where it says yes is the **alarm**.
 
-- **Main task: raise the alarm as few lines as possible after the onset.** This is scored as
-  the delay in scan lines. An alarm before the onset counts like a miss, and at most 5% of
+- **Main task: raise the alarm as soon as possible after the onset.** The score is the delay,
+  counted in scan lines. An alarm before the onset counts like a miss, and at most 5% of
   clean scans may raise one.
-- **Secondary tasks.** Name the damage type and, after the last line, estimate the tip apex
-  radius on each line and the true surface.
+- **Secondary tasks.** Say which kind of damage it is and, once the scan is finished, estimate
+  the tip apex radius on each line and the true surface (the topography before tip dilation).
 
-What makes it hard: a tip change only shows where a line crosses a feature. Gradual blunting
-takes a median of 7 lines to change the image by more than 0.3 nm, and 5 of the 40 public
-double-tip scans never do.
+Why it is hard: a tip change is only visible where a scan line crosses a feature; a flat area
+looks the same with any tip. After the onset, gradual blunting takes a median of 7 lines to
+change the image by more than 0.3 nm, and in 5 of the 40 public double-tip scans the image
+never changes by that much.
 
 - Data and scoring rules: [notes/DATA_FACTS.md](notes/DATA_FACTS.md)
 - Two-page summary: [docs/SUMMARY.md](docs/SUMMARY.md)
