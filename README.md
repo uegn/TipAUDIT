@@ -54,9 +54,17 @@ change the image by more than 0.3 nm, and in 5 of the 40 public double-tip scans
 
 ## Approach for Solution
 
-The core is a small causal **CNN** (convolutional neural network; `TipNet` in
-`src/tipdet/model.py`, 59k parameters). "Causal" means the output for a line uses only that
-line and the 32 before it, never later ones.
+Two convolutional neural networks (CNNs) answer different questions. **TipNet** checks each
+new line for damage. Either TipNet or a separate spike check can raise the alarm.
+**EventNet** then identifies the damage type without changing the alarm time.
+
+![Four phases of AFM tip monitoring: set a healthy baseline, detect damage with TipNet or a spike check, classify it with EventNet, then use TipNet’s radius estimates to reconstruct the surface.](results/figures/method_phases.svg)
+
+*On validation scan `scan_val_007`, the tip picked up debris at line 318 and the spike check
+raised the alarm at line 319. Numbers under the convolution layers show output channels.*
+
+**TipNet** (`src/tipdet/model.py`, 59k parameters) is causal: its output for a line uses only
+that line and the 32 before it, never later ones.
 
 - **Input (4 channels per line):** levelled height, its slope along the line, trace − retrace,
   and the pixel size (1 or 5 nm).
@@ -68,8 +76,6 @@ line and the 32 before it, never later ones.
   `src/tipdet/scenes.py`). A line is labelled "damaged" once the change is visible
   (> 0.3 nm, the organizers' rule) within its 33-line view. AdamW, 30 epochs, GPU. Never
   trained on the public scans.
-
-![The detector works through each scan in four phases, shown on validation scan scan_val_007: get to know the sample, watch each new line, name the damage, estimate the tip and the true surface](results/figures/method_phases.svg)
 
 The detector (`CombinedDetector` in `src/tipdet/detectors.py`) handles each scan in four phases.
 Phases 1–2 decide when to raise the alarm; phases 3–4 add information without changing it.
@@ -91,11 +97,12 @@ Phases 1–2 decide when to raise the alarm; phases 3–4 add information withou
    Both thresholds are set together on the 150 training scans: the pair with the fastest alarm
    that keeps false alarms on clean scans within the allowed 5% (`models/combined.json`).
 3. **Name the damage (after the alarm).** A second CNN (`EventNet`, 266k parameters; 5
-   convolution layers + 2 dense layers) reads 128 lines before and 96 after the alarm, plus
-   the line-to-line height change, and picks one of the four damage types. Trained on the
-   same simulated strips. No alarm means "clean".
+   convolution layers + 2 dense layers) reads 128 lines before the alarm and 96 starting
+   at the alarm. It adds two channels to TipNet’s four: the line-to-line height change and
+   a mask marking which lines exist. It picks one of four damage types. We trained it on
+   the same simulated strips. No alarm means "clean".
 4. **Estimate tip and surface (after the last line; the only phase using the whole image).**
-   The CNN's per-line radius guesses are smoothed into one curve (sharp → growing → steady;
+   TipNet’s per-line radius guesses are smoothed into one curve (sharp → growing → steady;
    it stays sharp if there was no alarm). The image is then flattened (tilt, bow, line
    offsets removed) and the tip blur is undone by erosion with that radius (Villarrubia's
    surface reconstruction, or tip deconvolution). Ghost copies from a double tip or debris
