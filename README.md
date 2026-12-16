@@ -54,7 +54,6 @@ change the image by more than 0.3 nm, and in 5 of the 40 public double-tip scans
 
 ## Approach for the Solution
 
-## Method
 
 The core is a small **CNN** (convolutional neural network; `TipNet` in `src/tipdet/model.py`,
 59k parameters). For each new scan line it reads that line plus the 32 before it (never later
