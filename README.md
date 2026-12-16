@@ -56,40 +56,41 @@ never changes by that much.
 
 ## Method
 
-The detector (`CombinedDetector` in `src/tipdet/detectors.py`) runs two tests on
-every new line, the spike alarm and the network alarm, and raises the alarm as soon as either
-one fires. Once raised, the alarm stays on for the rest of the scan.
+The detector (`CombinedDetector` in `src/tipdet/detectors.py`) checks every new line in two
+ways and raises the alarm as soon as either check fires. Once raised, the alarm stays on for
+the rest of the scan.
 
-1. **Spike alarm.** Because the image is the surface dilated by the tip (tip convolution), a
-   tip that has just become larger (blunter, or with a second apex or a particle on it) can
-   only raise the measured height relative to the background, never lower it: features get
-   wider and pits shallower. The surface itself
-   changes smoothly from one line to the next. So the alarm looks for a sudden height jump
-   between consecutive lines that is upward only, stands out of the noise and is several times
-   larger than any earlier jump in the same scan. It fires on the line after an abrupt tip
-   change. It has no trained weights, only a calibrated threshold.
-2. **Network alarm.** A small convolutional neural network (CNN, 59,000 parameters) sees the
-   current line and the 32 before it, never a later one (it is causal). It covers what the
-   spike alarm misses: gradual blunting and small changes with no sudden jump. It fires only
-   when its damage score stays high for three lines in a row. It is trained only on 4,500 short
-   scans we simulated ourselves with the organizers' simulator (on their surface types and on
-   look-alike surfaces of our own), never on the 200 public scans (150 training, 50 validation)
-   the organizers released.
-3. **Each scan is its own control.** In this challenge the onset never falls in the first 10%
-   of a scan, so those lines always show an undamaged tip. If the network's damage score there
-   is already higher than on a typical clean scan (some surfaces simply look blunt to it), that
-   excess is subtracted from its later scores.
+1. **Spike alarm, for sudden tip changes.** A surface changes smoothly from one scan line to
+   the next; a tip that breaks or picks something up does not. And because the image is the
+   surface dilated by the tip, a tip that has just become larger can only raise the measured
+   height relative to the background, never lower it. So this alarm looks for a sudden jump
+   between two consecutive lines that goes upward only, is clearly above the noise, and is
+   several times larger than any jump seen earlier in the same scan. It fires one line after
+   an abrupt tip change. It is not a neural network: it has a single threshold, set on the
+   training scans.
+2. **Network alarm, for slow or subtle changes.** A small neural network (a CNN with 59,000
+   parameters) looks at the current line together with the 32 lines before it, never at later
+   lines. It catches what the spike alarm cannot: gradual blunting, and small changes with no
+   sudden jump. It fires only when its damage score stays high for three lines in a row. We
+   trained it only on 4,500 short scans that we made ourselves with the organizers' simulator,
+   never on the 200 public scans.
+3. **The start of each scan is the reference.** In this challenge the tip never changes in the
+   first 10% of a scan, so those lines show what the sample looks like with a good tip. Some
+   samples look blunt to the network from the first line. Whatever damage score it gives
+   there, above that of a typical clean scan, is subtracted from its later scores.
 
-Once the alarm is raised, a second small network names the damage type (gradual blunting,
-abrupt fracture, double tip or debris pickup) from a 224-line window around the alarm line:
-the 128 lines before it and the 96 lines from it on. Its answer therefore comes once those
-lines have been scanned, or at the end of the scan.
+The secondary outputs:
 
-After the last line, the detector returns two estimates. The first is the tip apex radius
-on each line: the alarm network's per-line guess, smoothed by a simple curve fit. The second
-is the surface: the image is levelled (line offsets, tilt and bow removed) and then eroded
-with a single-apex tip of that radius (Villarrubia's surface reconstruction, or tip
-deconvolution). This cannot remove the ghost features of a double tip or debris.
+- **Damage type.** After the alarm, a second small network names the type (gradual blunting,
+  abrupt fracture, double tip or debris pickup) from the 128 lines before the alarm line and
+  the 96 lines from it on. Its answer comes once those lines have been scanned, or at the end
+  of the scan.
+- **Tip apex radius.** After the last line, the network's estimate of the radius on each line,
+  smoothed by a simple curve fit.
+- **True surface.** After the last line, the image is levelled (line offsets, tilt and bow
+  removed) and then eroded with a single-apex tip of the estimated radius. This is
+  Villarrubia's surface reconstruction, also called tip deconvolution. It cannot remove the
+  ghosts of a double tip or debris.
 
 Separately, as an offline check on four public bead scans, we ran our own implementation of
 Villarrubia's blind tip reconstruction on the lines before and after the alarm. It estimates
