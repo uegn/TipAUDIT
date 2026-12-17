@@ -39,6 +39,7 @@ MARGIN = {"l": 58, "r": 22, "t": 124, "b": 40}
 IMAGE_X, EVIDENCE_X, TYPE_X = [0.0, 0.40], [0.50, 1.0], [0.63, 1.0]
 IMAGE_Y, EVIDENCE_Y, TYPE_Y = [0.20, 1.0], [0.48, 1.0], [0.0, 0.27]       # the image comes out square
 END_MS = 5000
+TITLE = "One validation scan per damage type, streamed line by line"
 RULE = (48, 54, 61) if DARK else (228, 228, 228)
 
 
@@ -136,12 +137,12 @@ def build(view, snap):
     return fig
 
 
-def header(width):
-    """The strip above the four panels: what the GIF shows, and the key to the lines."""
+def header(width, title=TITLE):
+    """The strip above the panels: what the GIF shows, and the key to the lines."""
     strip = Image.new("RGB", (width, HEADER), SURFACE)
     draw = ImageDraw.Draw(strip)
     bold, plain = ImageFont.truetype("arialbd.ttf", 24), ImageFont.truetype("arial.ttf", 17)
-    draw.text((MARGIN["l"], 16), "One validation scan per damage type, streamed line by line", fill=INK, font=bold)
+    draw.text((MARGIN["l"], 16), title, fill=INK, font=bold)
     x = width - MARGIN["r"]
     for text, colour, dashed in reversed((("Network evidence", NETWORK, False), ("Spike evidence", SPIKE, False),
                                           ("True onset", ONSET, False), ("Alarm", ALARM, True))):
@@ -154,10 +155,8 @@ def header(width):
     return strip
 
 
-def main():
-    ids = [a for a in sys.argv[1:] if a != "dark"] or DEFAULT
-    if len(ids) != 4:
-        raise SystemExit("give four scan ids, or none for the default four")
+def render(ids, title=TITLE, stem="demo_types_val", columns=2):
+    """Stream the scans and write one GIF with a panel per scan, `columns` panels per row."""
     tau = json.loads((paths.RESULTS / "metrics.json").read_text())["combined"]["val_official_tau"]["tau"]
     entries = {e["scan_id"]: e for split in ("val", "train") for e in load_manifest(split)}
     views = [LiveView(entries[i], tau, figsize=(2, 2), dpi=20) for i in ids]
@@ -193,23 +192,35 @@ def main():
                 figs.append(build(view, snap))
                 files[r, k] = str(Path(tmp) / f"panel_{r}_{k:04d}.png")
         pio.write_images(figs, list(files.values()), width=WIDTH, height=HEIGHT, scale=1)
-        size = (2 * WIDTH + GAP, HEADER + 2 * HEIGHT + GAP)
+        rows = -(-len(ids) // columns)
+        size = (columns * WIDTH + (columns - 1) * GAP, HEADER + rows * HEIGHT + (rows - 1) * GAP)
         base = Image.new("RGB", size, SURFACE)
-        base.paste(header(size[0]), (0, 0))
-        base.paste(RULE, (WIDTH + GAP // 2 - 1, HEADER + 20, WIDTH + GAP // 2 + 1, size[1] - 20))
-        base.paste(RULE, (30, HEADER + HEIGHT + GAP // 2 - 1, size[0] - 30, HEADER + HEIGHT + GAP // 2 + 1))
+        base.paste(header(size[0], title), (0, 0))
+        for c in range(1, columns):
+            x = c * (WIDTH + GAP) - GAP // 2
+            base.paste(RULE, (x - 1, HEADER + 20, x + 1, size[1] - 20))
+        for r in range(1, rows):
+            y = HEADER + r * (HEIGHT + GAP) - GAP // 2
+            base.paste(RULE, (30, y - 1, size[0] - 30, y + 1))
         frames = []
         for key in frames_at:
             frame = base.copy()
             for r, k in enumerate(key):
                 frame.paste(Image.open(files[r, k]).convert("RGB"),
-                            ((r % 2) * (WIDTH + GAP), HEADER + (r // 2) * (HEIGHT + GAP)))
+                            ((r % columns) * (WIDTH + GAP), HEADER + (r // columns) * (HEIGHT + GAP)))
             frames.append(frame)
         palette = gif_palette(frames[-1], [NETWORK, SPIKE, ONSET, ALARM, BAR])
         frames = [f.quantize(palette=palette, dither=Image.Dither.NONE) for f in frames]
-        out = paths.FIGURES / f"demo_types_val{'_dark' if DARK else ''}.gif"
+        out = paths.FIGURES / f"{stem}{'_dark' if DARK else ''}.gif"
         frames[0].save(out, save_all=True, append_images=frames[1:], duration=durations, loop=0, optimize=True)
     print("saved", out, f"({out.stat().st_size / 1e6:.1f} MB)")
+
+
+def main():
+    ids = [a for a in sys.argv[1:] if a != "dark"] or DEFAULT
+    if len(ids) != 4:
+        raise SystemExit("give four scan ids, or none for the default four")
+    render(ids)
 
 
 if __name__ == "__main__":
