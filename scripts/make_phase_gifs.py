@@ -2,6 +2,7 @@
 
     .\\py.cmd scripts\\make_phase_gifs.py                  # all four, scan_val_007
     .\\py.cmd scripts\\make_phase_gifs.py 2 3              # only phases 2 and 3
+    .\\py.cmd scripts\\make_phase_gifs.py dark             # for GitHub's dark theme (..._dark.gif)
 
 They animate results/figures/method_phases.svg with real data:
 
@@ -64,7 +65,24 @@ CARD, CARD_SHADE, TIP_SHADE, AXIS = "#e4eaee", "#d3dce3", "#8fd6c9", "#b9c6cf"  
 DORMANT, DORMANT_TEXT = "#e7ecf0", "#93a6b5"         # the alarm before it is raised
 TIP_RAMP = LinearSegmentedColormap.from_list("tip", ["#f5fbfa", "#bcf1e5", "#58bdae", "#007b72", "#003f3b"])
 EVENT_RAMP = LinearSegmentedColormap.from_list("event", ["#f7f5ff", "#e3defe", "#9387d7", "#5948b0", "#2c2269"])
-DRAWN = ("#ffffff", INK, MUTED, WIRE, RULE, GRID, TIP_TEXT, TIP, TIP_FILL, TIP_BRIGHT, EVENT_TEXT, EVENT, EVENT_FILL,
+BG, ON_IMAGE, ON_ALARM, ONSET = "#ffffff", "#ffffff", "#ffffff", INK   # page; marks on the grey image; text on the alarm; true onset
+
+DARK = "dark" in sys.argv[1:]
+if DARK:   # GitHub's dark page, with the IBM colour-blind-safe palette: 648FFF 785EF0 DC267F FE6100 FFB000
+    BG, ON_IMAGE, ON_ALARM, ONSET = "#0d1117", "#ffffff", "#ffffff", "#ffb000"
+    INK, MUTED, WIRE, RULE, GRID = "#e6edf3", "#9da7b3", "#8b949e", "#30363d", "#21262d"
+    TIP_TEXT, TIP, TIP_FILL, TIP_BRIGHT = "#8caeff", "#648fff", "#1b2c57", "#648fff"
+    EVENT_TEXT, EVENT, EVENT_FILL, EVENT_MID, EVENT_DARK = "#a998ff", "#785ef0", "#241c4d", "#4b3aa0", "#a998ff"
+    ALARM_TEXT, ALARM, ALARM_MARK = "#ff6aa9", "#dc267f", "#dc267f"
+    EMPTY, PANEL = "#161b22", "#131920"
+    LABEL_BOX = dict(LABEL_BOX, facecolor=BG)
+    UP, DOWN, CALM = "#fe6100", "#6e7681", "#3d444d"
+    GUESS, IDLE = "#4668c4", "#3a3360"
+    CARD, CARD_SHADE, TIP_SHADE, AXIS = "#2a313a", "#1f252d", "#142142", "#484f58"
+    DORMANT, DORMANT_TEXT = "#21262d", "#6e7681"
+    TIP_RAMP = LinearSegmentedColormap.from_list("tip", ["#101827", "#1b2c57", "#3f66d6", "#648fff", "#d3dfff"])
+    EVENT_RAMP = LinearSegmentedColormap.from_list("event", ["#15122b", "#2c2168", "#5a44c8", "#785ef0", "#ddd5ff"])
+DRAWN = (BG, ON_IMAGE, ONSET, INK, MUTED, WIRE, RULE, GRID, TIP_TEXT, TIP, TIP_FILL, TIP_BRIGHT, EVENT_TEXT, EVENT, EVENT_FILL,
          EVENT_MID, EVENT_DARK, ALARM_TEXT, ALARM, ALARM_MARK, EMPTY, PANEL, UP, DOWN, CALM, GUESS, IDLE, CARD,
          CARD_SHADE, TIP_SHADE, AXIS, DORMANT, DORMANT_TEXT)        # kept exact in the gif palette
 
@@ -139,7 +157,7 @@ def shrink(image, width, height):
 
 class Stage:
     def __init__(self):
-        self.fig = plt.figure(figsize=(W / DPI, H / DPI), dpi=DPI, facecolor="white")
+        self.fig = plt.figure(figsize=(W / DPI, H / DPI), dpi=DPI, facecolor=BG)
         self.ax = self.fig.add_axes((0, 0, 1, 1))
         self.ax.set(xlim=(0, W), ylim=(H, 0))
         self.ax.set_autoscale_on(False)
@@ -210,7 +228,7 @@ class Stage:
 
 def header(st, number, title, timing):
     st.circle(62, 46, 22, fill=INK)
-    st.text(62, 54, str(number), 22, "bold", "white", ha="center")
+    st.text(62, 54, str(number), 22, "bold", BG, ha="center")
     st.text(100, 57, title, 30, "bold")
     st.text(1240, 55, timing, 20, "semibold", MUTED, ha="right")
     st.line([40, 1240], [88, 88], RULE, 1.6, z=1)
@@ -345,7 +363,7 @@ class Block:
             f = k / slabs
             st.line([x + f * dx, x + w + f * dx, x + w + f * dx], [y + f * dy, y + f * dy, y + h + f * dy], edge, 1.0,
                     z=4, cap="butt")
-        self.face = st.image(np.full((h, w, 3), 255, dtype=np.uint8), x, y, w, h, z=4)
+        self.face = st.image(blank(h, w), x, y, w, h, z=4)
         self.outline = st.rect(x, y, w, h, edge=edge, width=1.5, z=5)
 
     def glow(self, on):
@@ -400,7 +418,7 @@ def phase1(run):
     st.text((left + first) / 2, top + height / 2, f"TipNet needs\n{run.context} lines first", 17, color=MUTED,
             ha="center", va="center", linespacing=1.5)
     trace = st.line([], [], TIP, 2.0, z=5)
-    dot = st.circle(0, 0, 5.5, fill=TIP, edge="white", width=2.0, z=7)
+    dot = st.circle(0, 0, 5.5, fill=TIP, edge=BG, width=2.0, z=7)
     dot.set_visible(False)
     median = float(np.median(run.startup))
     typical_line = st.line([first, left + width], [chart.py(run.typical)] * 2, MUTED, 1.5, z=4, dash=(6, 4), cap="butt")
@@ -531,7 +549,7 @@ def phase2(run):
     c0, c1 = CLOSE_UP
     window = panel.band(0, 0, edge=TIP_TEXT, width=1.5, z=6)
     scale = panel.size / run.m
-    spot = st.rect(0, 0, 1, 1, edge="white", width=1.5, z=7)
+    spot = st.rect(0, 0, 1, 1, edge=ON_IMAGE, width=1.5, z=7)
     wedge = st.poly([(0, 0)] * 4, fill=TIP_BRIGHT, alpha=0.16, z=5)
     wedge_edges = [st.line([], [], TIP_TEXT, 1.0, z=6), st.line([], [], TIP_TEXT, 1.0, z=6)]
 
@@ -564,7 +582,7 @@ def phase2(run):
     close = gray(run.live[:, c0:c1], run.live_limits)                # the close-up of the image itself
     st.arrow(835, mid, 850, mid)
     pool_x = 853
-    pool_face = st.image(np.full((96, 12, 3), 255, dtype=np.uint8), pool_x, mid - 48, 12, 96, z=4)
+    pool_face = st.image(blank(96, 12), pool_x, mid - 48, 12, 96, z=4)
     st.rect(pool_x, mid - 48, 12, 96, edge=TIP, width=1.5, z=5)
     st.text(pool_x + 6, 330, "max +", 16, "semibold", ha="center")
     st.text(pool_x + 6, 351, "mean", 16, "semibold", ha="center")
@@ -581,11 +599,11 @@ def phase2(run):
     st.line([cx, cx + cw], [tip_chart.py(run.t_cnn)] * 2, MUTED, 1.5, z=4, dash=(6, 4), cap="butt")
     st.text(cx + 3, tip_chart.py(run.t_cnn) - 6, f"high: above {run.t_cnn:.1f}", 14, color=MUTED, bbox=LABEL_BOX)
     tip_trace = st.line([], [], TIP, 2.0, z=5)
-    tip_high = st.ax.plot([], [], "o", ms=9.5 * PT, mfc=TIP, mec="white", mew=1.6 * PT, zorder=7)[0]
+    tip_high = st.ax.plot([], [], "o", ms=9.5 * PT, mfc=TIP, mec=BG, mew=1.6 * PT, zorder=7)[0]
     st.text(cx, 332, f"{SPAN} lines ago", 14, color=MUTED)
     st.text(cx + cw, 332, "now", 14, color=MUTED, ha="right")
     st.text(cx + cw - 52, 356, "High scores in a row", 15, color=MUTED, ha="right")
-    lamps = [st.circle(cx + cw - 40 + 17 * i, 351, 6, fill="white", edge=TIP, width=1.5, z=6) for i in range(3)]
+    lamps = [st.circle(cx + cw - 40 + 17 * i, 351, 6, fill=BG, edge=TIP, width=1.5, z=6) for i in range(3)]
 
     # ---- lane 2: the spike check
     st.line([384, cx + cw], [376, 376], RULE, 1.6, z=1, dash=(5, 5), cap="butt")
@@ -613,10 +631,10 @@ def phase2(run):
     st.text(cx + 3, spike_chart.py(run.t_spike) - 6, f"alarm above {run.t_spike:.1f}", 14, color=MUTED,
             bbox=LABEL_BOX)
     spike_trace = st.line([], [], MUTED, 2.0, z=5)
-    spike_high = st.ax.plot([], [], "o", ms=10.5 * PT, mfc=ALARM_MARK, mec="white", mew=1.6 * PT, zorder=7)[0]
+    spike_high = st.ax.plot([], [], "o", ms=10.5 * PT, mfc=ALARM_MARK, mec=BG, mew=1.6 * PT, zorder=7)[0]
     st.text(cx, jy + jh + 21, f"{SPAN} lines ago", 14, color=MUTED)
     st.text(cx + cw, jy + jh + 21, "now", 14, color=MUTED, ha="right")
-    onset_marks = [st.line([], [], INK, 1.5, z=3, dash=(3, 3), cap="butt") for _ in range(2)]
+    onset_marks = [st.line([], [], ONSET, 1.5, z=3, dash=(3, 3), cap="butt") for _ in range(2)]
     onset_notes = [st.text(0, chart.y + 3, "damage starts", 14, ha="right", va="top", bbox=LABEL_BOX, visible=False)
                    for chart in (tip_chart, spike_chart)]
 
@@ -624,7 +642,7 @@ def phase2(run):
     ox, oy = 1108, 392
     wires = [st.line(*route((cx + cw + 4, mid), (ox, mid), (ox, oy - 21)), WIRE, 2.4, z=4),
              st.line(*route((cx + cw + 4, jy + jh / 2), (ox, jy + jh / 2), (ox, oy + 21)), WIRE, 2.4, z=4)]
-    gate = st.circle(ox, oy, 21, fill="white", edge=WIRE, width=2.4, z=6)
+    gate = st.circle(ox, oy, 21, fill=BG, edge=WIRE, width=2.4, z=6)
     st.text(ox, oy + 6, "OR", 17, "bold", ha="center", z=7)
     out_arrow = st.arrow(ox + 21, oy, 1146, oy)
     alarm_box = st.rect(1148, oy - 21, 92, 42, fill=DORMANT, radius=8, z=5)
@@ -676,7 +694,7 @@ def phase2(run):
         while streak < len(high) and high[-1 - streak]:
             streak += 1
         for i, lamp in enumerate(lamps):
-            lamp.set_facecolor(TIP if i < min(streak, 3) else "white")
+            lamp.set_facecolor(TIP if i < min(streak, 3) else BG)
         lines = np.arange(max(y - SPAN + 1, run.start + 1), y + 1)
         ratio = run.spike[lines, 3]
         spike_trace.set_data(spike_chart.px(lines), spike_chart.py(np.clip(ratio, *spike_chart.ylim)))
@@ -696,7 +714,7 @@ def phase2(run):
         for part in out_arrow:
             part.set(color=ALARM)
         alarm_box.set_facecolor(ALARM)
-        alarm_text.set_color("white")
+        alarm_text.set_color(ON_ALARM)
         alarm_note.set_text("stays on")
 
     def step(y, ms):
@@ -730,8 +748,8 @@ def phase2(run):
     for y in range(slow, run.onset):
         step(y, 190)
     notes = panel.row((network_line or run.alarm) + 1) + 30          # below the image for the rest of the film
-    panel.mark(run.onset, INK, dash=(4, 3))
-    panel.note(notes, f"damage starts: line {run.onset}", INK, dash=(4, 3))
+    panel.mark(run.onset, ONSET, dash=(4, 3))
+    panel.note(notes, f"damage starts: line {run.onset}", ONSET, dash=(4, 3))
     caption.set(f"Line {run.onset}: {WHAT[run.true_class]}.",
                 "The detector is not told. The spike check judges a line once the next one is in.")
     wave(run.onset)
@@ -796,7 +814,9 @@ def eventnet_views(run):
 
 
 def blank(height, width):
-    return np.full((height, width, 3), 255, dtype=np.uint8)
+    face = np.empty((height, width, 3), dtype=np.uint8)
+    face[:] = [int(round(255 * part)) for part in matplotlib.colors.to_rgb(BG)]
+    return face
 
 
 def phase3(run):
@@ -1151,7 +1171,7 @@ def phase4(run):
     st.text(lx + 31, 614, f"heights stretched {stretch:.0f}×", 14, color=MUTED)
     scale = panel.size / run.m
     box = (panel.x + c0 * scale, panel.row(lines.start), (c1 - c0) * scale, panel.row(lines.stop) - panel.row(lines.start))
-    st.rect(*box, edge="white", width=1.5, z=7)
+    st.rect(*box, edge=ON_IMAGE, width=1.5, z=7)
     st.poly([(box[0] + box[2], box[1]), (sx, 398), (sx, 398 + sh), (box[0] + box[2], box[1] + box[3])], fill=INK,
             alpha=0.07, z=5)
     for y0, y1 in ((box[1], 398), (box[1] + box[3], 398 + sh)):
@@ -1286,7 +1306,7 @@ def main():
     for number in wanted:
         name, build = PHASES[number]
         st = build(run)
-        out = paths.FIGURES / f"method_phase{number}_{name}_{scan_id.replace('scan_', '')}.gif"
+        out = paths.FIGURES / f"method_phase{number}_{name}_{scan_id.replace('scan_', '')}{'_dark' if DARK else ''}.gif"
         save_gif(st, out)
         seconds = sum(st.durations) / 1000.0
         print(f"saved {out}  ({len(st.frames)} frames, {seconds:.0f} s, {out.stat().st_size / 1e6:.1f} MB)", flush=True)
