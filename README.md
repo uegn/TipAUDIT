@@ -210,24 +210,6 @@ The detector needs about 2 ms per line on one CPU core, while a line takes 0.4 t
 (The "ms per line" column in `results/metrics.md` is higher, because that run processed 10
 scans in parallel and includes the radius and surface estimates made after the last line.)
 
-Known limits:
-
-- **Gradual blunting is caught late.** It is caught in 9 of 10 scans, but a median of 88 lines
-  after the onset.
-- **Some damage is missed.** Six of the 40 damaged validation scans raised no alarm (three of
-  them double tips), and one alarm came before the onset.
-- **False alarms are at the 5% limit, not below it.** 2 of the 40 public clean scans raise an
-  alarm (1 of 30 training, 1 of 10 validation).
-- **The tip radius and surface estimates are no better than the organizers' baseline.** The
-  surface could only be checked on scans we simulated ourselves, because the public scans do
-  not include the true surface.
-- **The blind tip reconstruction is only a side check.** It was not compared with a baseline.
-  It gives an outer bound on the tip shape, and it needs features sharper than the tip (beads
-  work; gratings and pores do not).
-- **The 90° rescan is not used.** Repeating the scan with the fast and slow scan axes swapped
-  would separate scan-direction artifacts (feedback tails, line noise) from tip and surface
-  features. The organizers' simulator can do this, but the detector has no way to ask for it.
-
 Full tables and figures:
 
 - All detectors, train and validation: [results/metrics.md](results/metrics.md)
@@ -237,6 +219,41 @@ Full tables and figures:
 - Radius and surface on simulated scans: [results/phase4_reconstruction.md](results/phase4_reconstruction.md)
 - Blind tip reconstruction: [results/phase4_tip_reconstruction.md](results/phase4_tip_reconstruction.md)
 - Why the alarm fired, one scan per damage type plus one clean scan: `results/figures/phase3_alarm_examples.png`
+
+## Current model limitations
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="results/figures/limits_validation_dark.png">
+  <img src="results/figures/limits_validation.png" alt="Left: outcome on the 50 validation scans, median delay per damage type, and the delay of every gradual-blunting scan. Right: image tiles of the 18 scans that are caught late, missed, alarmed too early or falsely alarmed, in four groups, each with the true onset and our alarm drawn on the image">
+</picture>
+
+18 of the 50 validation scans are not handled correctly: 10 caught more than 10 lines late,
+6 missed, 1 alarm before the onset and 1 false alarm. The figure shows all of them.
+
+1. **Gradual blunting is caught, but late.** The image drifts and never jumps, so the spike
+   check stays silent and TipNet must wait for the blur to build up. The median delay is 88
+   lines, against 1–2.5 for the other damage types. Part of it cannot be avoided: in most
+   of these scans the change passes the 0.3 nm visibility limit only 14–70 lines after the
+   onset.
+2. **Small changes at 5 nm per pixel.** On thin fibers and DNA strands the damaged tip changes
+   the image by at most 1.9–2.7 nm. Three scans are caught 44–261 lines late, one is missed.
+3. **Double tip with little to see.** Three double tips are missed. Their ghost copies change
+   the image by 0.3–5.1 nm, and in `scan_val_026` never by more than the visibility limit.
+4. **The scene itself misleads.** Large smooth bacteria hide a debris pickup and cause the
+   only false alarm on a clean scan. A flat-topped shape sets off the spike check 242 lines
+   before the real damage.
+
+Next steps: add up weak evidence over many lines for slow damage (a first attempt caused
+early alarms), train on more scenes with thin fibers and large smooth features, and use a 90°
+rescan to confirm a slow alarm (the simulator offers one, but the detector cannot request it).
+
+Not shown in the figure:
+
+- **False alarms are at the 5% limit:** 2 of the 40 public clean scans raise an alarm.
+- **Tip radius and surface estimates are no better than the organizers' baseline.** The
+  surface could only be checked on scans we simulated ourselves.
+- **The blind tip reconstruction is only a side check.** It gives an outer bound on the tip
+  shape and needs features sharper than the tip.
 
 ## How to run
 
