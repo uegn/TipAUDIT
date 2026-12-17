@@ -1,4 +1,4 @@
-# Catching AFM tip damage within a few scan lines
+# TipAUDIT: catching AFM tip damage within a few scan lines
 
 **Challenge 3.10, SPM Tip Degradation Detection · ML for Microscopy Hackathon 3 · December 2026**
 
