@@ -54,7 +54,6 @@ change the image by more than 0.3 nm, and in 5 of the 40 public double-tip scans
 
 ## Approach for Solution
 
-<<<<<<< HEAD
 Two convolutional neural networks (CNNs) answer different questions. **TipNet** checks each
 new line for damage. Either TipNet or a separate spike check can raise the alarm.
 **EventNet** then identifies the damage type without changing the alarm time.
@@ -66,12 +65,6 @@ raised the alarm at line 319. Numbers under the convolution layers show output c
 
 **TipNet** (`src/tipdet/model.py`, 59k parameters) is causal: its output for a line uses only
 that line and the 32 before it, never later ones.
-=======
-At the heart of the detector is a small neural network, a **CNN** (convolutional neural
-network; `TipNet` in `src/tipdet/model.py`, 59,000 parameters). It is "causal": when judging a
-scan line, it only looks at that line and the 32 lines before it, never at lines that haven't
-been scanned yet, just like an operator watching the scan live.
->>>>>>> 463512fda03eafd1ffbfbc7ae19a2c5a6c83f340
 
 - **What it sees.** For each line it gets four pieces of information: the height (with the
   tilt removed), how steeply the height changes along the line, the difference between the
@@ -180,6 +173,35 @@ Full tables and figures:
 
 ## How to run
 
+### Blind-test predictions on Linux or macOS (organizers' environment)
+
+Inference needs Python 3.12, NumPy, SciPy and CPU-only PyTorch 2.14.1. No GPU, no internet
+and no public scans are needed. In the organizers' environment (built by their
+`setup_env.sh`), from the root of this repo:
+
+```bash
+pip install -r requirements.txt     # PyTorch only; Linux CPU build: add --index-url https://download.pytorch.org/whl/cpu
+export TIPDET_DATA=/path/to/organizer/package     # the folder that contains code/ and data/
+python scripts/make_submission.py --manifest <blind folder>/manifest.json --scans <blind folder> --out predictions.csv
+```
+
+Smoke test on five public validation scans:
+
+```bash
+python scripts/make_submission.py --practice val --limit 5 --out predictions_val_smoke.csv
+```
+
+- The threshold is fixed in `scripts/make_submission.py` (tau = 0.5000168718397554, the
+  organizers' calibration rule on the 40 public clean scans). Weights and the two alarm
+  thresholds are in `models/`.
+- Do not run `evaluate.py`, `scripts/calibrate_combined.py` or `scripts/reproduce.ps1` before
+  making predictions: they recompute thresholds on your machine.
+- The detector runs on one CPU thread and uses no random numbers. `degraded`, `onset_line`
+  and `predicted_class` should match ours exactly; the probability columns can differ in the
+  last digits between machines.
+- We developed and tested on Windows. These Linux/macOS commands follow from the code but
+  were not run by us on those systems.
+
 ### Setup (Windows, once per computer)
 
 1. Clone this repo and open it in VS Code.
@@ -245,7 +267,8 @@ This runs the organizers' `blind_submit.py` with our detector and writes `predic
 .\py.cmd scripts\train_cnn.py --name cnn_v2 --train train,trainx --holdout holdout,holdoutx --epochs 30   # about 70 min on a GPU
 .\py.cmd scripts\eval_model_real.py cnn_v2   # quick offline check of a trained network on the public scans
 .\py.cmd scripts\phase2_signals.py           # rank the per-line signals -> results/phase2_* (about 2 min)
-.\py.cmd scripts\phase0_explore.py           # dataset facts + figures -> results/```
+.\py.cmd scripts\phase0_explore.py           # dataset facts + figures -> results/
+```
 
 ## Layout
 

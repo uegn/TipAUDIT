@@ -4,7 +4,7 @@
 
 This only wraps the organizers' own code/evaluation/blind_submit.py: it puts our detector
 on the import path and passes the threshold tau. tau is the official one, calibrated on
-all 40 public clean scans (results/metrics.json, written by evaluate.py); override it
+all 40 public clean scans and fixed below; override it
 with --tau. Scans run one after the other, about 3 s each.
 
 Smoke test on practice scans (no blind package needed):
@@ -12,7 +12,6 @@ Smoke test on practice scans (no blind package needed):
 """
 
 import argparse
-import json
 import sys
 from pathlib import Path
 
@@ -21,6 +20,9 @@ from tipdet import paths
 from evaluation import blind_submit  # organizers' code
 
 DETECTOR = "tipdet.detectors:CombinedDetector"
+# Official tau, calibrated on all 40 public clean scans (results/metrics.json, combined,
+# val_official_tau). Fixed here so that re-running evaluate.py cannot change the submission.
+TAU = 0.5000168718397554
 
 
 def main():
@@ -29,7 +31,7 @@ def main():
     parser.add_argument("--scans", help="folder with the blinded .afmr scans")
     parser.add_argument("--practice", choices=("train", "val"), help="use the public gated scans of this split instead")
     parser.add_argument("--out", default=str(paths.REPO / "predictions.csv"))
-    parser.add_argument("--tau", type=float, help="threshold; default: official tau from results/metrics.json")
+    parser.add_argument("--tau", type=float, help="threshold; default: the official tau fixed above")
     parser.add_argument("--limit", type=int, default=0, help="only the first N scans (smoke test)")
     args = parser.parse_args()
     if args.practice:
@@ -37,9 +39,7 @@ def main():
         args.manifest, args.scans = str(folder / "manifest.json"), str(folder)
     if not (args.manifest and args.scans):
         parser.error("give --manifest and --scans, or --practice")
-    tau = args.tau
-    if tau is None:
-        tau = json.loads((paths.RESULTS / "metrics.json").read_text())["combined"]["val_official_tau"]["tau"]
+    tau = TAU if args.tau is None else args.tau
     print(f"detector {DETECTOR}, tau {tau:.6f}")
     blind_submit.main(["--detector", DETECTOR, "--manifest", args.manifest, "--scans", args.scans,
                        "--out", args.out, "--tau", repr(float(tau)), "--limit", str(args.limit)])
