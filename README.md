@@ -7,6 +7,8 @@ watches an AFM scan while it is being acquired, raises an alarm when the tip get
 ML for Microscopy Hackathon 3 (December 2026), Challenge 3.10: SPM Tip Degradation Detection.
 The data are AFM topography images. We write "damage" where the organizers write "degradation".
 
+Team: Giang Vũ, Minh Phạm, Duy Nguyễn
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="results/figures/demo_live_val_007_dark.gif">
   <img src="results/figures/demo_live_val_007.gif" alt="Live demo of the simulated scan scan_val_007: debris pickup at line 318, alarm at line 319, damage type named as debris pickup">
