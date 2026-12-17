@@ -12,6 +12,7 @@ FIGURES = RESULTS / "figures"
 
 if not (CHALLENGE / "code" / "evaluation").is_dir():
     raise FileNotFoundError(
-        f"Organizer package not found at {CHALLENGE}. See README.md, section 'Setup'.")
+        f"Organizer package not found at {CHALLENGE}. Set TIPDET_DATA to the unzipped package "
+        "(the folder containing code/ and data/), or see README.md, section 'How to run'.")
 if str(CHALLENGE / "code") not in sys.path:
     sys.path.insert(0, str(CHALLENGE / "code"))
