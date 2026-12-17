@@ -21,7 +21,7 @@ show the average of a layer's channels. The true onset and damage type (from the
 are drawn but never given to the detector. Texts, close-ups and timings are written for
 scan_val_007 (debris pickup at line 318, alarm at line 319).
 
-Writes results/figures/method_phase<N>_<name>_<scan>.gif: 1280 x 720, 19 to 36 seconds,
+Writes results/figures/method_phase<N>_<name>_<scan>.gif: 1280 x 636, 19 to 36 seconds,
 under 2 MB each. Takes about a minute and a half.
 """
 
@@ -50,6 +50,7 @@ from tipdet.model import (EVENT_AFTER, EVENT_BEFORE, LAYERS, event_window, load_
 from tipdet.reconstruct import NOMINAL_RADIUS_NM, RADIUS_GRID, RAMP_LENGTHS, combine_channels, erode_rows, flatten
 
 W, H, DPI = 1280, 720, 100
+TITLE_STRIP = 84                  # rows at the top that are left out of the saved GIF
 PT = 72.0 / DPI                                     # pixels -> points
 
 # Colours and type of results/figures/method_phases.svg.
@@ -227,11 +228,8 @@ class Stage:
 
 
 def header(st, number, title, timing):
-    st.circle(62, 46, 22, fill=INK)
-    st.text(62, 54, str(number), 22, "bold", BG, ha="center")
-    st.text(100, 57, title, 30, "bold")
-    st.text(1240, 55, timing, 20, "semibold", MUTED, ha="right")
-    st.line([40, 1240], [88, 88], RULE, 1.6, z=1)
+    """Only the rule above the caption: the phase title is the README heading above each GIF,
+    and the strip where it used to be drawn (the top TITLE_STRIP rows) is cut off on saving."""
     st.line([40, 1240], [646, 646], RULE, 1.6, z=1)
 
 
@@ -1269,7 +1267,7 @@ def save_gif(st, path):
     exact = {tuple(int(round(255 * part)) for part in matplotlib.colors.to_rgb(colour)) for colour in DRAWN}
     exact |= {tuple(int(part) for part in shade) for ramp in (TIP_RAMP, EVENT_RAMP) for shade in shades(ramp)}
     others = 255 - len(exact)
-    sample = Image.fromarray(np.concatenate([st.frame(i)[::4, ::4] for i in range(count)]))
+    sample = Image.fromarray(np.concatenate([st.frame(i)[TITLE_STRIP::4, ::4] for i in range(count)]))
     cut = sample.quantize(colors=others, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
     palette = np.array(cut.getpalette()[:3 * others] + [part for colour in sorted(exact) for part in colour],
                        dtype=np.int32).reshape(-1, 3)
@@ -1278,14 +1276,14 @@ def save_gif(st, path):
     entry, known = np.zeros(1 << 24, dtype=np.uint8), np.zeros(1 << 24, dtype=bool)
     frames = []
     for i in range(count):
-        rgb = st.frame(i).astype(np.int32)
+        rgb = st.frame(i)[TITLE_STRIP:].astype(np.int32)
         codes = (rgb[..., 0] << 16) | (rgb[..., 1] << 8) | rgb[..., 2]
         new = np.unique(codes[~known[codes]])
         for part in np.array_split(new, max(1, new.size // 4096)):
             parts = np.stack([part >> 16, (part >> 8) & 255, part & 255], axis=1)
             entry[part] = ((parts[:, None, :] - palette[None, :, :]) ** 2).sum(axis=2).argmin(axis=1)
         known[new] = True
-        frame = Image.frombytes("P", (W, H), entry[codes].tobytes())
+        frame = Image.frombytes("P", (W, H - TITLE_STRIP), entry[codes].tobytes())
         frame.putpalette(palette.astype(np.uint8).tobytes())
         frames.append(frame)
     frames[0].save(path, save_all=True, append_images=frames[1:], duration=st.durations, loop=0, optimize=True,
