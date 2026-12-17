@@ -63,9 +63,10 @@ can raise the alarm. **EventNet** then names the damage type without changing th
 Each scan passes through four phases (`CombinedDetector` in `src/tipdet/detectors.py`):
 phases 1–2 decide when the alarm is raised, phases 3–4 add information afterwards.
 
-The four animations below follow one validation scan through these phases: `scan_val_007`,
-kinetoplast DNA at 1 nm per pixel and 0.58 s per line, where the tip picks up debris at
-line 318. Every number shown in them is taken from the detector's actual run on that scan.
+The animations for phases 1 to 3 follow one validation scan: `scan_val_007`, kinetoplast DNA
+at 1 nm per pixel and 0.58 s per line, where the tip picks up debris at line 318. Phase 4 uses
+a grating scan, where the correction is easier to see. Every number shown is taken from the
+detector's actual run on that scan.
 
 ### Phase 1: learn the sample's baseline (first 10% of lines)
 
@@ -138,18 +139,26 @@ correct. The alarm line is not revised.
 ### Phase 4: estimate the tip and the surface (after the last line)
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="results/figures/method_phase4_reconstruct_val_007_dark.gif">
-  <img src="results/figures/method_phase4_reconstruct_val_007.gif" alt="Phase 4 on scan_val_007: a radius curve fitted to TipNet's per-line estimates, then the flattened image eroded with the fitted tip">
+  <source media="(prefers-color-scheme: dark)" srcset="results/figures/method_phase4_reconstruct_val_029_dark.gif">
+  <img src="results/figures/method_phase4_reconstruct_val_029.gif" alt="Phase 4 on scan_val_029: a radius curve fitted to TipNet's per-line estimates, the estimated tip shape, then the flattened image eroded with the fitted tip, shown on one grating trench">
 </picture>
 
-This is the only phase that uses the whole image. TipNet's noisy per-line radius estimates
-are fitted with one simple curve: sharp, then growing, then steady (it stays sharp if there
-was no alarm). The image is flattened (tilt, bow and line offsets removed) and then eroded
-with a tip of the fitted radius, which is Villarrubia's surface reconstruction, often called
-tip deconvolution. On this scan the fit goes from 2 nm to 7.1 nm and the reconstructed
-profile is only slightly sharper. Two limits apply: for debris or a double tip the fitted
-radius describes the added blur, not the real tip shape, and the ghost copies these tips
-draw cannot be removed by erosion.
+This is the only phase that uses the whole image. The animation uses `scan_val_029`, a
+grating whose tip fractures at line 185, because step edges show the correction clearly.
+
+- **Tip radius.** TipNet's noisy per-line radius estimates are fitted with one simple curve:
+  sharp, then growing, then steady (it stays sharp if there was no alarm). Here the fit jumps
+  from 2 nm to 20.1 nm at the alarm; the simulated tip really broke to 19.7 nm.
+- **Tip shape.** The estimated tip is a 15° cone with a rounded apex of the fitted radius.
+- **Surface.** The image is flattened (tilt, bow and line offsets removed) and then eroded
+  with that tip, which is Villarrubia's surface reconstruction, often called tip
+  deconvolution. The blunt tip records the trench as 28 nm wide at half depth. After
+  erosion it is 56 nm wide, close to the 54 nm that the sharp tip recorded on the same
+  grating before the damage.
+
+Two limits apply. Erosion cannot recover what the tip never touched, such as the bottom
+corners of the trench. For debris or a double tip the fitted radius only describes the added
+blur, and the ghost copies these tips draw cannot be removed.
 
 Side check: on four bead scans, we estimated the tip shape from the image alone before and
 after the alarm (Villarrubia's blind tip reconstruction, which gives an outer bound).

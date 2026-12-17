@@ -1,6 +1,6 @@
-"""Four explainer animations, one per phase of the method, on one validation scan.
+"""Four explainer animations, one per phase of the method, on validation scans.
 
-    .\\py.cmd scripts\\make_phase_gifs.py                  # all four, scan_val_007
+    .\\py.cmd scripts\\make_phase_gifs.py                  # all four: phases 1-3 on scan_val_007, 4 on scan_val_029
     .\\py.cmd scripts\\make_phase_gifs.py 2 3              # only phases 2 and 3
     .\\py.cmd scripts\\make_phase_gifs.py dark             # for GitHub's dark theme (..._dark.gif)
 
@@ -9,7 +9,7 @@ They animate results/figures/method_phases.svg with real data:
     1 baseline     TipNet's score on the first 10 % of lines, and the start-up correction
     2 detect       line by line up to the alarm: TipNet's layers, the spike check, the OR
     3 classify     the wait for EventNet's window, then EventNet layer by layer
-    4 reconstruct  the rest of the scan, the radius fit, then flattening and erosion
+    4 reconstruct  the rest of the scan, the radius fit, the estimated tip, then flattening and erosion
 
 The scan is streamed through CombinedDetector exactly as in scoring (tipdet.demo.stream),
 and every number, curve and picture comes from that run: scores, thresholds, the alarm
@@ -18,8 +18,10 @@ is recomputed with the same weights and formulas, only to be drawn, and compared
 detector's own results first: the activations inside the two networks, the height jump
 along a line, the curves the radius fit tries, and the image that is eroded. Block faces
 show the average of a layer's channels. The true onset and damage type (from the label)
-are drawn but never given to the detector. Texts, close-ups and timings are written for
-scan_val_007 (debris pickup at line 318, alarm at line 319).
+are drawn but never given to the detector. Texts, close-ups and timings of phases 1 to 3 are
+written for scan_val_007 (debris pickup at line 318, alarm at line 319). Phase 4 uses
+scan_val_029 (abrupt fracture at line 185 on a grating), where the step edges make the
+correction visible and an earlier line of the same grating serves as a check.
 
 Writes results/figures/method_phase<N>_<name>_<scan>.gif: 1280 x 636, 19 to 36 seconds,
 under 2 MB each. Takes about a minute and a half.
@@ -1029,7 +1031,19 @@ def phase3(run):
 
 # --- phase 4: estimate the tip and surface -----------------------------------------------
 
-PROFILE = (635, 660, 860)    # the close-up: scan line, first column, one past the last column
+# Phase 4, per scan: the close-up (scan line, columns, screen pixels per image pixel) and, where
+# the sample is the same along the slow-scan axis, an earlier line of the same structure that the
+# still-sharp tip drew, with the closing captions that compare the result with it.
+CLOSE_UPS_4 = {
+    "scan_val_007": {"line": 635, "columns": (660, 860), "zoom": 2, "healthy": None},
+    "scan_val_029": {"line": 517, "columns": (50, 190), "zoom": 3, "healthy": 126, "closing": (
+        ("Check:", "before the damage, the sharp tip drew the same trench (dotted, line {healthy}). "
+                   "Its upper edges are back in place.", 4400),
+        ("A limit:", "the bottom corners of the trench, which the blunt tip never touched, cannot be recovered.", 4000),
+        ("Result:", "a tip radius for every line, and a trench {eroded:.0f} nm wide at half depth instead of "
+                    "{recorded:.0f} nm (sharp tip: {sharp:.0f} nm).", 5600))},
+}
+DEFAULT_SCAN = {1: "scan_val_007", 2: "scan_val_007", 3: "scan_val_007", 4: "scan_val_029"}
 
 
 def radius_fit(run):
@@ -1078,16 +1092,29 @@ def tip_outline(radius, pixel, reach=9):
     return -tip_kernel(TipState(radius_nm=used, half_angle_deg=15.0), float(pixel), reach)[reach], used
 
 
+def true_radius(run):
+    """The simulated tip's apex radius after the damage (nm), from the label, where the damage is
+    simply a rounder apex. Drawn as a check; the detector never sees it."""
+    tip = run.entry["label"].get("tip_params", {})
+    if run.true_class == 2 and not tip.get("plateau_radius_nm"):
+        return float(tip["radius_nm"])
+    return None
+
+
 def phase4(run):
     if run.alarm is None:
         raise SystemExit("phase 4 is written for a scan with an alarm")
+    if run.scan_id not in CLOSE_UPS_4:
+        raise SystemExit(f"phase 4 has no close-up for {run.scan_id}: add one to CLOSE_UPS_4")
+    shot = CLOSE_UPS_4[run.scan_id]
+    line, (c0, c1), zoom, healthy = shot["line"], shot["columns"], shot["zoom"], shot["healthy"]
     st = Stage()
     header(st, 4, "Estimate the tip and surface", "After the last line")
     caption = Caption(st)
     raw, flat = surface_stages(run)
     guess, curve, tried, best = radius_fit(run)
-    line, c0, c1 = PROFILE
     ghosts = run.true_class in (3, 4)                                 # damage that erosion cannot undo
+    known = true_radius(run)
 
     # ---- the image
     panel = ScanPanel(st, run, 40, 140, 400, "Raw heights", raw, tuple(np.percentile(raw, [1, 99.5])))
@@ -1098,34 +1125,70 @@ def phase4(run):
 
     # ---- the tip radius
     pair(st, 520, 126, "Fit the tip radius", "to TipNet’s guess on every line", 22, INK, INK, 17)
-    chart = Chart(st, 560, 170, 620, 140, (0, run.n - 1), (0.0, max(20.0, 4.0 * np.ceil(guess.max() / 4.0))))
+    chart = Chart(st, 560, 170, 400, 140, (0, run.n - 1), (0.0, max(20.0, 4.0 * np.ceil(guess.max() / 4.0))))
     chart.yticks(np.arange(0.0, chart.ylim[1], 10.0), size=15)
     chart.xticks(np.arange(0, run.n, 200), size=15)
     st.text(chart.x, 154, "Tip radius (nm)", 16, "bold")
-    readout = st.text(chart.x + chart.w, 154, "", 16, color=MUTED, ha="right")
+    readout = st.text(chart.x + chart.w, 154, "", 15, color=MUTED, ha="right")
     st.text(chart.x + chart.w, 352, "scan line", 14, color=MUTED, ha="right")
     st.line([chart.x, chart.x + 24], [347, 347], GUESS, 1.5, z=5, cap="butt")
-    st.text(chart.x + 31, 352, "TipNet’s guess, line by line", 14, color=MUTED)
-    st.record = legend = [st.line([chart.x + 232, chart.x + 256], [347, 347], TIP_TEXT, 3.0, z=5, cap="butt")]
-    st.text(chart.x + 263, 352, "fitted curve", 14, color=MUTED)
+    st.text(chart.x + 31, 352, "TipNet’s guess", 14, color=MUTED)
+    st.record = legend = [st.line([chart.x + 150, chart.x + 174], [347, 347], TIP_TEXT, 3.0, z=5, cap="butt")]
+    st.text(chart.x + 181, 352, "fitted curve", 14, color=MUTED)
     st.record = None
     show(legend, False)
     mark = chart.px(run.alarm)
     st.line([mark, mark], [chart.y, chart.y + chart.h], ALARM, 1.5, z=3, dash=(6, 4), cap="butt")
-    st.text(mark - 5, chart.y + 3, "alarm", 14, "semibold", ALARM_TEXT, ha="right", va="top")
+    before = mark - chart.x > 60                                      # room for the word left of the line
+    st.text(mark - 5 if before else mark + 5, chart.y + 3, "alarm", 14, "semibold", ALARM_TEXT,
+            ha="right" if before else "left", va="top")
     guesses = st.line([], [], GUESS, 1.2, z=4)
     trial = st.line([], [], TIP, 2.5, z=6)
     fit = st.line([], [], TIP_TEXT, 3.0, z=7)
-    sharp = st.text(chart.px(run.context), chart.py(NOMINAL_RADIUS_NM) - 14, f"sharp: {NOMINAL_RADIUS_NM:g} nm", 15,
+    roomy = mark - chart.px(run.context) > 110                        # the long label fits before the curve rises
+    sharp = st.text(chart.px(run.context), chart.py(NOMINAL_RADIUS_NM) - 14,
+                    f"sharp: {NOMINAL_RADIUS_NM:g} nm" if roomy else f"{NOMINAL_RADIUS_NM:g} nm", 15,
                     "semibold", bbox=LABEL_BOX, visible=False)
     blunt = st.text(chart.x + chart.w + 8, chart.py(best[2]), f"{best[2]:.1f} nm", 16, "bold", va="center",
                     visible=False)
 
+    # ---- the estimated tip: the shape that erode_rows uses, drawn to scale (shown after the fit)
+    st.record = estimate = []
+    tx, ty, tw, th, per_nm = 1040, 170, 200, 120, 3.0
+    st.text(tx, 154, "Estimated tip shape", 16, "bold")
+    st.rect(tx, ty, tw, th, fill=PANEL, z=1)
+    frame = Rectangle((tx, ty), tw, th, transform=st.ax.transData)
+    wide = int(np.ceil(tw / (2 * per_nm) / run.pixel)) + 1            # pixels from the apex to past the panel's edge
+    across = np.arange(-wide, wide + 1) * run.pixel                   # nm from the apex
+    ax0, ay0 = tx + tw / 2, ty + th - 9                               # the apex on screen
+
+    def cross_section(radius):
+        heights = tip_outline(radius, run.pixel, wide)[0]
+        return [(ax0 + per_nm * u, ay0 - per_nm * h) for u, h in zip(across, heights)]
+
+    blunt_tip, sharp_tip = cross_section(run.radius[-1]), cross_section(NOMINAL_RADIUS_NM)
+    body = st.poly([(blunt_tip[0][0], ty - 900)] + blunt_tip + [(blunt_tip[-1][0], ty - 900)], fill=CARD, edge=INK,
+                   width=1.6, z=3)
+    needle = st.line(*zip(*sharp_tip), MUTED, 1.6, z=4, dash=(4, 3), cap="butt")
+    for artist in (body, needle):
+        artist.set_clip_path(frame)
+    for v in (-20, 0, 20):
+        st.line([ax0 + per_nm * v] * 2, [ty + th, ty + th + 5], AXIS, 1.0, z=2, cap="butt")
+        st.text(ax0 + per_nm * v, ty + th + 20, f"{v:g}".replace("-", "−"), 13, color=MUTED, ha="center")
+    st.text(ax0 + per_nm * 20 + 14, ty + th + 20, "nm", 13, color=MUTED)
+    st.line([tx, tx + 24], [329, 329], MUTED, 1.6, z=5, dash=(4, 3), cap="butt")
+    st.text(tx + 31, 334, f"sharp tip, {NOMINAL_RADIUS_NM:g} nm", 14, color=MUTED)
+    st.rect(tx + 4, 342, 16, 12, fill=CARD, edge=INK, width=1.4, z=5)
+    st.text(tx + 31, 353, f"fitted tip at the end, {run.radius[-1]:.1f} nm", 14, color=MUTED)
+    st.record = None
+    show(estimate, False)
+
     # ---- the surface (drawn now, shown later)
     st.record = second = []
     pair(st, 520, 384, "Reconstruct the surface", "flatten the image, then erode it with the fitted tip", 22, INK, INK, 17)
-    sx, sw, sh, zoom = 560, 2 * (c1 - c0), 52, 2
-    lines = slice(line - sh // (2 * zoom), line + sh // (2 * zoom))
+    half = 52 // (2 * zoom)                                           # image lines above and below the profile line
+    sx, sw, sh = 560, zoom * (c1 - c0), 2 * half * zoom
+    lines = slice(line - half, line + half)
     centre = zoom * (line - lines.start) + zoom / 2                   # the profile line inside a strip
     strips = []
     for i, (name, note, image) in enumerate((("Flattened", "tilt, bow and line offsets removed", flat),
@@ -1141,9 +1204,17 @@ def phase4(run):
         st.text(sx + sw + 20, y + 22, name, 16, "semibold")
         st.text(sx + sw + 20, y + 41, note, 14, color=MUTED)
     recorded, surface = flat[line, c0:c1].astype(np.float64), run.surface[line, c0:c1].astype(np.float64)
-    low = np.floor(2.0 * surface.min()) / 2.0 - 0.25
-    profile = Chart(st, sx, 528, sw, 86, (c0 - 0.5, c1 - 0.5), (low, recorded.max() + 1.2))
-    profile.yticks([v for v in (0, 1, 2) if profile.ylim[0] < v < profile.ylim[1] - 0.5], "{:g} nm", size=14)
+    relief, height = recorded.max() - surface.min(), 86
+    to_scale = height * run.pixel / zoom                              # nm the chart spans if heights are not stretched
+    if 1.15 * relief <= to_scale <= 2.5 * relief:
+        ylim = (surface.min() - 1.0, surface.min() - 1.0 + to_scale)
+    else:
+        low = np.floor(2.0 * surface.min()) / 2.0 - 0.25
+        ylim = (low, recorded.max() + 1.2)
+    profile = Chart(st, sx, 528, sw, height, (c0 - 0.5, c1 - 0.5), ylim)
+    step = 1.0 if ylim[1] - ylim[0] < 6 else 10.0
+    profile.yticks([v for v in np.arange(np.ceil(ylim[0] / step) * step, ylim[1], step)
+                    if ylim[0] < v < ylim[1] - 0.15 * (ylim[1] - ylim[0])], "{:g} nm", size=14)
     st.text(sx, 634, "0", 14, color=MUTED)
     st.text(sx + sw / 2, 634, f"position along line {line}", 14, color=MUTED, ha="center")
     st.text(sx + sw, 634, f"{(c1 - c0) * run.pixel:.0f} nm", 14, color=MUTED, ha="right")
@@ -1151,8 +1222,9 @@ def phase4(run):
     solid = st.poly([(0, 0)] * 3, fill=TIP_FILL, z=3)
     skin = st.line([], [], TIP, 2.0, z=5)
     st.line(columns, profile.py(recorded), MUTED, 1.5, z=4)
-    outline, used = tip_outline(run.radius[line], run.pixel)
-    reach = (outline.size - 1) // 2
+    stretch = (profile.h / (ylim[1] - ylim[0])) / (zoom / run.pixel)
+    reach = 9 if stretch > 1.5 else int(np.ceil(30.0 / run.pixel))    # a tip drawn to scale is shown wider
+    outline, used = tip_outline(run.radius[line], run.pixel, reach)
     offsets = np.arange(-reach, reach + 1)
     window = Rectangle((profile.x, profile.y), profile.w, profile.h, transform=st.ax.transData)
     tip = st.poly([(0, 0)] * 3, fill=CARD, edge=INK, width=1.2, z=6)
@@ -1162,11 +1234,13 @@ def phase4(run):
     st.text(lx + 31, 550, "recorded height (tip apex)", 14, color=MUTED)
     st.rect(lx, 562, 24, 11, fill=TIP_FILL, edge=TIP, width=1.5, z=5)
     st.text(lx + 31, 572, "surface estimate", 14, color=MUTED)
-    st.poly([(lx + 12 + 0.9 * u, 604 - min(2.4 * h, 15)) for u, h in zip(offsets, outline)], fill=CARD, edge=INK,
-            width=1.2, z=5)
+    small = int(np.ceil(22.0 / run.pixel))
+    st.poly([(lx + 12 + 0.5 * u * run.pixel, 604 - min(0.5 * h, 15))
+             for u, h in zip(np.arange(-small, small + 1), tip_outline(run.radius[line], run.pixel, small)[0])],
+            fill=CARD, edge=INK, width=1.2, z=5)
     st.text(lx + 31, 594, f"fitted tip, radius about {used:.0f} nm", 14, color=MUTED)
-    stretch = (profile.h / (profile.ylim[1] - profile.ylim[0])) / (zoom / run.pixel)
-    st.text(lx + 31, 614, f"heights stretched {stretch:.0f}×", 14, color=MUTED)
+    st.text(lx + 31, 614, "heights drawn to scale" if abs(stretch - 1.0) < 0.1 else f"heights stretched {stretch:.0f}×",
+            14, color=MUTED)
     scale = panel.size / run.m
     box = (panel.x + c0 * scale, panel.row(lines.start), (c1 - c0) * scale, panel.row(lines.stop) - panel.row(lines.start))
     st.rect(*box, edge=ON_IMAGE, width=1.5, z=7)
@@ -1174,14 +1248,20 @@ def phase4(run):
             alpha=0.07, z=5)
     for y0, y1 in ((box[1], 398), (box[1] + box[3], 398 + sh)):
         st.line([box[0] + box[2], sx], [y0, y1], WIRE, 1.0, z=6)
+    st.record = check = []
+    if healthy is not None:                     # the same structure, drawn by the sharp tip before the damage
+        earlier = flat[healthy, c0:c1].astype(np.float64)
+        st.line(columns, profile.py(earlier), INK, 1.8, z=7, dash=(2, 3), cap="butt")
+        st.line([lx, lx + 24], [629, 629], INK, 1.8, z=5, dash=(2, 3), cap="butt")
+        st.text(lx + 31, 634, f"line {healthy}, drawn by the sharp tip", 14, color=MUTED)
     st.record = None
-    show(second, False)
+    show(second + check, False)
 
     def scan(y):
         """Line y is in, and with it TipNet's guess of the radius."""
         panel.show(y)
-        known = np.arange(run.context, y + 1)
-        guesses.set_data(chart.px(known), chart.py(guess[known]))
+        known_lines = np.arange(run.context, y + 1)
+        guesses.set_data(chart.px(known_lines), chart.py(guess[known_lines]))
 
     def slide(column):
         """The tip stands on the recorded line at this column; the surface is known up to there."""
@@ -1211,18 +1291,26 @@ def phase4(run):
                                   (run.alarm, slow, grid[16]), (run.alarm, 1, grid[8]))]
     for radius, miss in sorted(trials, key=lambda t: -t[1]):
         trial.set_data(chart.px(np.arange(run.n)), chart.py(np.minimum(radius, chart.ylim[1])))
-        readout.set_text(f"This curve misses the guesses by {miss:.1f} nm on average")
+        readout.set_text(f"This curve is off by {miss:.1f} nm on average")
         st.snap(800)
     radius, miss = curve(*best)
     trial.set_data([], [])
     fit.set_data(chart.px(np.arange(run.n)), chart.py(radius))
-    readout.set_text(f"Best of {tried:,} curves: misses by {miss:.1f} nm on average")
+    readout.set_text(f"Best of {tried:,} curves: off by {miss:.1f} nm")
     show(legend + [sharp, blunt])
     y0, length, final = best
     shape = (f"jumps to {final:.1f} nm at line {y0}" if length == 1 else
              f"grows from line {y0} and levels off at {final:.1f} nm at line {y0 + length - 1}")
     caption.set("The closest curve:", f"the tip radius stays at {NOMINAL_RADIUS_NM:g} nm, then {shape}.")
     st.snap(3800)
+    show(estimate)
+    caption.set("The estimated tip:", "a 15° cone with a rounded apex of the fitted radius. This shape is used to "
+                "correct the image.")
+    st.snap(3800)
+    if known is not None:
+        caption.set("Check against the label:", f"the simulated tip really broke to a radius of {known:.1f} nm. "
+                    "The detector never sees this number.")
+        st.snap(3800)
     if ghosts:
         caption.set("A caution:", f"{'debris' if run.true_class == 4 else 'a second point'} does not simply round "
                     "the tip, so here the radius only measures the blur.")
@@ -1239,7 +1327,7 @@ def phase4(run):
     caption.set("Erode:", "slide the fitted tip along every line. The surface can only be where the tip never was.")
     st.snap(2600)
     show([tip, solid, skin])
-    for column in range(c0, c1, 4):
+    for column in range(c0, c1, max(1, (c1 - c0) // 50)):
         slide(column)
         st.snap(60)
     slide(c1 - 1)
@@ -1250,10 +1338,20 @@ def phase4(run):
         panel.wipe(final_picture, rows)
         st.snap(70)
     panel.title.set_text("Reconstructed surface")
-    caption.set("Result: a tip radius for every line and a slightly sharper surface.",
-                "Ghost shapes drawn by the debris remain." if run.true_class == 4 else
-                "Ghost copies from the second point remain." if run.true_class == 3 else "")
-    st.snap(5200)
+    if healthy is not None:
+        level = 0.5 * (earlier.max() + earlier.min())                 # half depth of the structure
+        widths = {name: float(np.count_nonzero(p < level) * run.pixel)
+                  for name, p in (("recorded", recorded), ("eroded", surface), ("sharp", earlier))}
+        print(f"phase 4 check, width below half depth (nm): {widths}", flush=True)
+        show(check)
+        for lead, text, ms in shot["closing"]:
+            caption.set(lead, text.format(healthy=healthy, **widths))
+            st.snap(ms)
+    else:
+        caption.set("Result: a tip radius for every line and a slightly sharper surface.",
+                    "Ghost shapes drawn by the debris remain." if run.true_class == 4 else
+                    "Ghost copies from the second point remain." if run.true_class == 3 else "")
+        st.snap(5200)
     return st
 
 
@@ -1296,12 +1394,16 @@ PHASES = {1: ("baseline", phase1), 2: ("detect", phase2), 3: ("classify", phase3
 
 def main():
     wanted = [int(a) for a in sys.argv[1:] if a.isdigit()] or sorted(PHASES)
-    scan_id = next((a for a in sys.argv[1:] if a.startswith("scan_")), "scan_val_007")
-    print(f"streaming {scan_id} through the detector ...", flush=True)
-    run = Run(scan_id)
-    kind = CLASS_NAMES[run.true_class].replace("_", " ")
-    print(f"{kind}, onset line {run.onset}; alarm line {run.alarm} ({run.fired_by})", flush=True)
+    given = next((a for a in sys.argv[1:] if a.startswith("scan_")), None)
+    runs = {}
     for number in wanted:
+        scan_id = given or DEFAULT_SCAN[number]
+        if scan_id not in runs:
+            print(f"streaming {scan_id} through the detector ...", flush=True)
+            runs[scan_id] = run = Run(scan_id)
+            kind = CLASS_NAMES[run.true_class].replace("_", " ")
+            print(f"{kind}, onset line {run.onset}; alarm line {run.alarm} ({run.fired_by})", flush=True)
+        run = runs[scan_id]
         name, build = PHASES[number]
         st = build(run)
         out = paths.FIGURES / f"method_phase{number}_{name}_{scan_id.replace('scan_', '')}{'_dark' if DARK else ''}.gif"
