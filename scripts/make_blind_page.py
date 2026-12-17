@@ -8,14 +8,12 @@ trace (row median removed, shrunk to 512 x 512 for display), the two evidences a
 damage-type probabilities. The alarm line and the named type are checked against
 predictions.csv, so the page shows the submitted file and nothing else.
 After the last line the detector's finalize() gives the tip radius per line and the
-reconstructed surface (Phase 4). The page shows the radius fit, the fitted tip shape, the
-whole flattened and reconstructed image (zoomable), and the heights along one line where the
-correction is largest.
-The page is scripts/blind_page_template.html with the data put in. It makes no requests to
-other sites; the full-resolution flattened and reconstructed images are separate files in
-docs/scans/, loaded for the scan that is selected. The streamed data are cached in data/blind_page_cache_v3.npz; delete that
+reconstructed surface (Phase 4). The page shows the radius fit, the fitted tip shape and one
+close-up of the surface, taken where the correction is largest.
+The page is one self-contained HTML file (no network requests): scripts/blind_page_template.html
+with the data put in. The streamed data are cached in data/blind_page_cache_v2.npz; delete that
 file, or pass --fresh, to stream again.
-Writes docs/index.html and docs/scans/*.webp.
+Writes docs/index.html.
 """
 
 import argparse
@@ -42,7 +40,7 @@ from evaluation.row_container import open_rows  # organizers' streamer
 SIDE = 512                 # displayed image size in pixels
 FLOOR = -6.0               # the evidence axis is clipped here, as in the live demo
 TEMPLATE = Path(__file__).with_name("blind_page_template.html")
-CACHE = paths.REPO / "data" / "blind_page_cache_v3.npz"
+CACHE = paths.REPO / "data" / "blind_page_cache_v2.npz"
 CLOSE_COLUMNS, CLOSE_LINES = 160, 26   # size of the surface close-up, in image pixels
 TIP_REACH_NM = 30                      # the tip cross-section is drawn from -30 to 30 nm
 
@@ -86,13 +84,7 @@ def phase4(detector, alarm):
     i, c0 = np.unravel_index(int(windows.argmax()), windows.shape)
     line = int(lines[i])
     rows, columns = slice(line - half, line + half), slice(int(c0), int(c0) + CLOSE_COLUMNS)
-    low, high = np.percentile(flat, [1, 99.5])      # one grey scale for both whole images
-
-    def whole(image):           # full resolution: the page lets the reader zoom in
-        return np.round(255 * np.clip((image - low) / max(high - low, 1e-6), 0, 1)).astype(np.uint8)
-
     return {"guess": guess, "radius": radius, "close_line": line, "close_column": int(c0),
-            "whole_flat": whole(flat), "whole_surface": whole(surface),
             "close_flat": flat[rows, columns].astype(np.float32), "close_surface": surface[rows, columns],
             "tip": tip_section(radius[-1]), "sharp_tip": tip_section(NOMINAL_RADIUS_NM)}
 
@@ -132,7 +124,7 @@ def stream_scan(path, entry):
 
 def stream_all(blind, entries):
     keys = ("image", "evidence", "types", "alarm", "start", "fired_by", "predicted", "ms_per_line", "guess", "radius",
-            "close_line", "close_column", "close_flat", "close_surface", "tip", "sharp_tip", "whole_flat", "whole_surface")
+            "close_line", "close_column", "close_flat", "close_surface", "tip", "sharp_tip")
     runs = {k: [] for k in keys}
     for i, entry in enumerate(entries):
         run = stream_scan(blind / entry["file"], entry)
@@ -147,12 +139,21 @@ def b64(array):
     return base64.b64encode(np.ascontiguousarray(array).tobytes()).decode("ascii")
 
 
+def png(image):
+    buffer = io.BytesIO()
+    Image.fromarray(image, mode="L").save(buffer, format="PNG", optimize=True)
+    return base64.b64encode(buffer.getvalue()).decode("ascii")
+
+
 def close_up(flat, surface):
-    """Heights (nm, lowest point = 0) along the middle line of the boxed region: as recorded
-    (flattened) and after erosion."""
-    low, middle = float(min(flat.min(), surface.min())), flat.shape[0] // 2
+    """The two close-up strips as 8-bit pictures on one grey scale, and the heights (nm,
+    lowest point = 0) along their middle line."""
+    low, high = float(min(flat.min(), surface.min())), float(max(flat.max(), surface.max()))
+    grey = lambda image: np.round(255 * (image - low) / max(high - low, 1e-6)).astype(np.uint8)
+    middle = flat.shape[0] // 2
     rounded = lambda row: [round(float(v), 2) for v in row - low]
-    return {"recorded": rounded(flat[middle]), "estimate": rounded(surface[middle])}
+    return {"flat": png(grey(flat)), "surface": png(grey(surface)),
+            "recorded": rounded(flat[middle]), "estimate": rounded(surface[middle])}
 
 
 def webp(image):
@@ -214,11 +215,7 @@ def main():
             "msPerLine": float(np.mean(runs["ms_per_line"])), "scans": scans}
     page = TEMPLATE.read_text(encoding="utf-8").replace("/*DATA*/null", json.dumps(data, separators=(",", ":")))
     out = Path(args.out)
-    (out.parent / "scans").mkdir(parents=True, exist_ok=True)
-    for i, scan_id in enumerate(ids):                # the zoomable whole images, full resolution
-        for name in ("flat", "surface"):
-            Image.fromarray(runs[f"whole_{name}"][i], mode="L").save(
-                out.parent / "scans" / f"{scan_id}_{name}.webp", format="WEBP", quality=85, method=6)
+    out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(page, encoding="utf-8", newline="\n")
     print(f"saved {out} ({out.stat().st_size / 1e6:.1f} MB), {len(scans)} scans, "
           f"{float(np.mean(runs['ms_per_line'])):.1f} ms per line")

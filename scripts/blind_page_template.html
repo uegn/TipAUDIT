@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: 'self'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'">
 <title>TipAUDIT · Blind test</title>
 <!-- Built by scripts/make_blind_page.py from scripts/blind_page_template.html. Edit the template, not this file. -->
 <style>
@@ -49,24 +49,12 @@ h2{font-size:18px;letter-spacing:-.3px;font-weight:650}
 .gallery{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
 .right{display:grid;gap:16px;min-width:0}
 .closebox{position:absolute;border:1.5px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.7);pointer-events:none}
-.p4top{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:26px;margin-top:14px}
-.p4surface{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
-.zoombar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
-.zoombar button{font-weight:600;font-size:13.5px;border:1px solid var(--line);background:var(--button);border-radius:7px;min-height:32px;padding:3px 11px;cursor:pointer}
-.zoombar button:hover{border-color:var(--network)}
-.zoombar span{color:var(--muted);font-size:13.5px;margin-left:6px}
-.viewer{position:relative;overflow:hidden;aspect-ratio:1;border-radius:4px;background:var(--unscanned);cursor:zoom-in;touch-action:none;user-select:none}
-.viewer.pixels img{image-rendering:pixelated}
-.pan{position:absolute;inset:0;transform-origin:0 0;--k:1}
-.pan img{display:block;width:100%;height:100%}
-.rubber{position:absolute;border:1.5px solid #fff;background:rgba(255,255,255,.14);box-shadow:0 0 0 1px rgba(0,0,0,.6);pointer-events:none}
-
-.p4top .legend,.p4surface .legend{flex-wrap:wrap;gap:4px 14px;margin-top:6px}
-.surfacehead{margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}
-.whole{margin:0}
-.whole figcaption{font-size:13px;color:var(--muted);margin-top:5px}
-.whole figcaption b{color:var(--ink);font-weight:600}
-.alarmline{position:absolute;left:0;right:0;height:0;border-top:2px dashed var(--alarm);pointer-events:none}
+.p4grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.75fr) minmax(0,1.4fr);gap:26px;margin-top:14px}
+.p4grid .legend{flex-wrap:wrap;gap:4px 14px;margin-top:6px}
+.strip{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;margin-bottom:8px}
+.strip img{display:block;width:100%;aspect-ratio:160/26;image-rendering:pixelated;border-radius:3px}
+.strip span{font-size:13px;color:var(--muted)}
+.strip span b{color:var(--ink);font-weight:600}
 .legend i.box{width:14px;height:10px;border:1.5px solid var(--bar);background:color-mix(in srgb,var(--bar) 30%,transparent);border-radius:2px}
 .legend i.dash{border-top-style:dashed}
 .status{min-height:62px}
@@ -126,7 +114,7 @@ td.n,th.n{text-align:right}
 td button{background:none;border:0;padding:0;color:var(--link);cursor:pointer;text-decoration:underline;text-underline-offset:3px;font-family:ui-monospace,Consolas,monospace;font-size:13px}
 footer{border-top:1px solid var(--line);padding:14px 0 30px;color:var(--muted);font-size:13.5px}
 @media (max-width:1080px){main{grid-template-columns:1fr}.gallery{position:static;max-height:none}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.how{grid-template-columns:1fr}}
-@media (max-width:720px){.stage,.p4top,.p4surface{grid-template-columns:1fr}}
+@media (max-width:720px){.stage,.p4grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -170,6 +158,7 @@ footer{border-top:1px solid var(--line);padding:14px 0 30px;color:var(--muted);f
             <div class="image" id="image" title="Click or drag to move to a scan line">
               <canvas id="canvas" width="512" height="512"></canvas>
               <div class="mark" id="imageAlarm" hidden><b id="imageAlarmText"></b></div>
+              <div class="closebox" id="closeBox" hidden></div>
             </div>
           </div>
         </div>
@@ -201,7 +190,7 @@ footer{border-top:1px solid var(--line);padding:14px 0 30px;color:var(--muted);f
     <section class="card" aria-labelledby="p4Title">
       <h2 id="p4Title">After the last line: estimate the tip and the surface</h2>
       <p class="sub" id="p4Note"></p>
-      <div class="p4top">
+      <div class="p4grid">
         <div>
           <div class="label"><div>Tip radius (nm)</div><span id="radiusEnd"></span></div>
           <div class="chart" id="radiusChart"><svg id="radius" role="img" aria-label="Tip radius per scan line: the network's guess on every line and the curve fitted to it"></svg><div class="tip" id="radiusTip" hidden></div></div>
@@ -212,30 +201,15 @@ footer{border-top:1px solid var(--line);padding:14px 0 30px;color:var(--muted);f
           <svg id="tipShape" role="img" aria-label="Cross-section of the fitted tip next to the sharp tip"></svg>
           <div class="legend"><span><i class="dash" style="border-color:var(--muted)"></i>Sharp tip</span><span><i style="border-color:var(--ink)"></i><span id="tipLegend"></span></span></div>
         </div>
+        <div>
+          <div class="label"><div>Surface close-up</div><span id="closeInfo"></span></div>
+          <p class="sub" style="margin:-4px 0 8px">Taken where the correction is largest, away from the alarm line. Boxed on the image above once the replay ends.</p>
+          <div class="strip"><img id="closeFlat" alt=""><span><b>Flattened</b> · tilt, bow and line offsets removed</span></div>
+          <div class="strip"><img id="closeSurface" alt=""><span><b>Reconstructed</b> · eroded with the fitted tip</span></div>
+          <div class="chart" id="profileChart"><svg id="profile" role="img" aria-label="Heights along the middle line of the close-up: recorded height and the surface estimate"></svg><div class="tip" id="profileTip" hidden></div></div>
+          <div class="legend"><span><i style="border-color:var(--muted)"></i>Recorded height</span><span><i class="box"></i>Surface estimate</span></div>
+        </div>
       </div>
-      <div class="label surfacehead"><div>Reconstruct the surface</div><span>Flatten the whole image, then erode it with the fitted tip of each line</span></div>
-      <div class="zoombar">
-        <button id="zoomIn" type="button">Zoom in</button>
-        <button id="zoomOut" type="button">Zoom out</button>
-        <button id="zoomBox" type="button">Zoom to the box</button>
-        <button id="zoomReset" type="button">Whole image</button>
-        <span id="zoomInfo"></span>
-      </div>
-      <div class="p4surface">
-        <figure class="whole">
-          <div class="viewer" tabindex="0" aria-label="Flattened image. Drag to zoom into a region, Shift and drag or arrow keys to move, double-click for the whole image."><div class="pan"><img id="wholeFlat" alt="" draggable="false"></div><i class="alarmline"></i><div class="closebox"></div><div class="rubber" hidden></div></div>
-          <figcaption><b>Flattened</b> · tilt, bow and line offsets removed</figcaption>
-        </figure>
-        <figure class="whole">
-          <div class="viewer" tabindex="0" aria-label="Reconstructed image. Drag to zoom into a region, Shift and drag or arrow keys to move, double-click for the whole image."><div class="pan"><img id="wholeSurface" alt="" draggable="false"></div><i class="alarmline"></i><div class="closebox"></div><div class="rubber" hidden></div></div>
-          <figcaption><b>Reconstructed</b> · eroded with the fitted tip</figcaption>
-        </figure>
-      </div>
-      <p class="sub" style="margin-top:8px">Drag on either image to zoom into a region. Hold Shift and drag to move around, double-click for the whole image. Both images move together and share one grey scale. The dashed line is the alarm.</p>
-      <div class="label surfacehead"><div>Heights along the boxed line</div><span id="closeInfo"></span></div>
-      <div class="chart" id="profileChart"><svg id="profile" role="img" aria-label="Heights along the boxed line: recorded height and the surface estimate"></svg><div class="tip" id="profileTip" hidden></div></div>
-      <div class="legend"><span><i style="border-color:var(--muted)"></i>Recorded height</span><span><i class="box"></i>Surface estimate</span></div>
-      <p class="sub" style="margin-top:8px">The small box on the images marks the stretch of one line where the correction is largest, away from the alarm line.</p>
     </section>
     </div>
   </main>
@@ -402,11 +376,11 @@ function drawPhase4() {
 
   // tip radius per line
   {
-    const W = Math.max(220, $("radiusChart").clientWidth), H = 200, m = {l: 28, r: 10, t: 8, b: 34};
+    const W = Math.max(220, $("radiusChart").clientWidth), H = 190, m = {l: 28, r: 10, t: 8, b: 34};
     let top = 20; for (let i = DATA.context; i < n; i++) top = Math.max(top, s.guess[i] / 100, s.radius[i] / 100);
     top = 10 * Math.ceil(top / 10);
     const f = frame("radius", W, H, m, top, 10, v => v), x = i => m.l + f.w * i / (n - 1);
-    for (let v = 0; v <= 1000; v += 200) f.root.append(svg("text", {x: x(v), y: m.t + f.h + 17, "text-anchor": "middle"}, v));
+    for (let v = 0; v <= 1000; v += W < 300 ? 500 : 200) f.root.append(svg("text", {x: x(v), y: m.t + f.h + 17, "text-anchor": "middle"}, v));
     f.root.append(svg("text", {x: m.l + f.w / 2, y: H - 2, "text-anchor": "middle"}, "Scan line"));
     let guess = "", fit = "";
     for (let i = DATA.context; i < n; i++) guess += `${i > DATA.context ? "L" : "M"}${x(i).toFixed(1)} ${f.y(s.guess[i] / 100).toFixed(1)}`;
@@ -425,7 +399,7 @@ function drawPhase4() {
 
   // tip cross-section, the same scale across and up
   {
-    const root = $("tipShape"), W = Math.max(160, root.parentElement.clientWidth), H = 200, reach = DATA.tipReach;
+    const root = $("tipShape"), W = Math.max(160, root.parentElement.clientWidth), H = 190, reach = DATA.tipReach;
     const per = (W - 8) / (2 * reach), x0 = W / 2, y0 = H - 26, topY = 4;
     const outline = heights => heights.map((h, k) => `${(x0 + per * (k - reach)).toFixed(1)} ${(y0 - per * h).toFixed(1)}`);
     root.setAttribute("viewBox", `0 0 ${W} ${H}`); root.setAttribute("height", H); root.replaceChildren();
@@ -443,10 +417,11 @@ function drawPhase4() {
 
   // surface close-up
   {
+    $("closeFlat").src = "data:image/png;base64," + c.flat; $("closeSurface").src = "data:image/png;base64," + c.surface;
     const count = c.recorded.length, half = 13;
-    $("closeInfo").textContent = `Line ${c.line}, ${Math.round(count * s.pixel)} nm from column ${c.column}`;
-    $("wholeFlat").src = `scans/${s.id}_flat.webp`; $("wholeSurface").src = `scans/${s.id}_surface.webp`;
-    setView(view.k, view.x, view.y);
+    $("closeInfo").textContent = `Lines ${c.line - half} to ${c.line + half - 1}, ${Math.round(count * s.pixel)} nm wide`;
+    const box = $("closeBox").style;
+    box.left = `${100 * c.column / n}%`; box.top = `${100 * (c.line - half) / n}%`; box.width = `${100 * count / n}%`; box.height = `${100 * 2 * half / n}%`;
     const W = Math.max(240, $("profileChart").clientWidth), H = 150, m = {l: 34, r: 0, t: 8, b: 22};
     const relief = Math.max(...c.recorded, 0.5), step = niceStep(relief), top = step * Math.ceil(relief * 1.05 / step);
     const f = frame("profile", W, H, m, top, step, v => v), x = k => m.l + f.w * k / (count - 1);
@@ -461,70 +436,6 @@ function drawPhase4() {
     hovers.profile = {x0: m.l, w: f.w, W, count, rows: k => [`${Math.round(k * s.pixel)} nm along the line`, [["Recorded height", nm(c.recorded[k]), "var(--muted)"], ["Surface estimate", nm(c.estimate[k]), "var(--bar)"]]]};
   }
 }
-// ---- the two whole images: one zoom and position for both ---------------------------
-const view = {k: 1, x: 0, y: 0};                 // zoom, and the top-left corner as a fraction of the image
-const viewers = [...document.querySelectorAll(".viewer")];
-function setView(k, x, y) {
-  view.k = Math.max(1, Math.min(32, k));
-  view.x = Math.max(0, Math.min(1 - 1 / view.k, x)); view.y = Math.max(0, Math.min(1 - 1 / view.k, y));
-  viewers.forEach(v => {
-    const pan = v.firstElementChild;
-    pan.style.transform = `scale(${view.k}) translate(${-100 * view.x}%, ${-100 * view.y}%)`;
-    v.classList.toggle("pixels", v.clientWidth * view.k > 1.5 * scans[cur].lines);
-  });
-  const s = scans[cur], across = s.lines * s.pixel / view.k, n = s.lines, c = s.close, half = 13;
-  const left = f => `${100 * (f - view.x) * view.k}%`, top = f => `${100 * (f - view.y) * view.k}%`, size = f => `${100 * f * view.k}%`;
-  viewers.forEach(v => {                         // the marks sit above the zoomed picture, so their lines keep their width
-    const line = v.querySelector(".alarmline"), box = v.querySelector(".closebox").style;
-    line.hidden = s.alarm < 0; line.style.top = top((s.alarm + 0.5) / n);
-    box.left = left(c.column / n); box.top = top((c.line - half) / n); box.width = size(c.recorded.length / n); box.height = size(2 * half / n);
-  });
-  $("zoomInfo").textContent = view.k === 1 ? `Whole image, ${Math.round(across)} nm across`
-    : `${view.k.toFixed(1)}× · ${Math.round(across)} nm across, lines ${Math.round(view.y * s.lines)} to ${Math.round((view.y + 1 / view.k) * s.lines) - 1}`;
-}
-const zoomBy = f => { const cx = view.x + .5 / view.k, cy = view.y + .5 / view.k, k = Math.max(1, Math.min(32, view.k * f)); setView(k, cx - .5 / k, cy - .5 / k); };
-$("zoomIn").addEventListener("click", () => zoomBy(2));
-$("zoomOut").addEventListener("click", () => zoomBy(.5));
-$("zoomReset").addEventListener("click", () => setView(1, 0, 0));
-$("zoomBox").addEventListener("click", () => {
-  const s = scans[cur], c = s.close, side = 1.3 * c.recorded.length / s.lines;
-  setView(1 / side, (c.column + c.recorded.length / 2) / s.lines - side / 2, c.line / s.lines - side / 2);
-});
-viewers.forEach(v => {
-  const rubber = v.querySelector(".rubber");
-  let from = null;                               // where a drag started: pointer position and the view then
-  const at = e => { const r = v.getBoundingClientRect(); return [Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (e.clientY - r.top) / r.height))]; };
-  v.addEventListener("pointerdown", e => { if (e.button) return; v.setPointerCapture(e.pointerId); const [px, py] = at(e); from = {px, py, x: view.x, y: view.y, move: e.shiftKey}; });
-  v.addEventListener("pointermove", e => {
-    if (!from) return;
-    const [px, py] = at(e);
-    if (from.move) return setView(view.k, from.x - (px - from.px) / view.k, from.y - (py - from.py) / view.k);
-    Object.assign(rubber.style, {left: `${100 * Math.min(px, from.px)}%`, top: `${100 * Math.min(py, from.py)}%`, width: `${100 * Math.abs(px - from.px)}%`, height: `${100 * Math.abs(py - from.py)}%`});
-    rubber.hidden = false;
-  });
-  const end = e => {
-    if (!from) return;
-    const [px, py] = at(e), w = Math.abs(px - from.px), h = Math.abs(py - from.py), side = Math.max(w, h), start = from;
-    from = null; rubber.hidden = true;
-    if (start.move || side < 0.03) return;        // a click, not a drag
-    const cx = view.x + (px + start.px) / 2 / view.k, cy = view.y + (py + start.py) / 2 / view.k, k = Math.min(32, view.k / side);
-    setView(k, cx - .5 / k, cy - .5 / k);
-  };
-  v.addEventListener("pointerup", end); v.addEventListener("pointercancel", () => { from = null; rubber.hidden = true; });
-  v.addEventListener("dblclick", () => setView(1, 0, 0));
-  v.addEventListener("wheel", e => {             // Ctrl + wheel or a pinch zooms around the pointer; a plain wheel scrolls the page
-    if (!e.ctrlKey) return;
-    e.preventDefault();
-    const [px, py] = at(e), ix = view.x + px / view.k, iy = view.y + py / view.k, k = Math.max(1, Math.min(32, view.k * (e.deltaY < 0 ? 1.25 : 0.8)));
-    setView(k, ix - px / k, iy - py / k);
-  }, {passive: false});
-  v.addEventListener("keydown", e => {
-    const step = .25 / view.k, moves = {ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step]};
-    if (moves[e.key]) { e.preventDefault(); setView(view.k, view.x + moves[e.key][0], view.y + moves[e.key][1]); }
-    else if (e.key === "+" || e.key === "=") zoomBy(2); else if (e.key === "-") zoomBy(.5); else if (e.key === "0") setView(1, 0, 0);
-  });
-});
-
 hover("radiusChart", "radiusTip", "radius");
 hover("profileChart", "profileTip", "profile");
 
@@ -536,6 +447,7 @@ function render() {
   ctx.clearRect(0, 0, DATA.side, DATA.side);
   if (s.img.complete && s.img.naturalWidth) ctx.drawImage(s.img, 0, 0, DATA.side, rows, 0, 0, DATA.side, rows);
   $("imageAlarm").hidden = !alarmed;
+  $("closeBox").hidden = line < s.lines - 1;          // the close-up of the panel below, once the scan is complete
   if (alarmed) {
     $("imageAlarm").style.top = `${100 * (s.alarm + 0.5) / s.lines}%`;
     $("imageAlarmText").style.cssText = s.alarm > s.lines * 0.9 ? "bottom:8px" : "top:6px";
@@ -615,7 +527,6 @@ function select(i, play) {
   const v = $("verdict"); v.replaceChildren(el("strong", "", "Submitted for this scan: "));
   v.append(s.alarm < 0 ? "clean, no alarm (degraded = 0, onset_line = −1)."
     : `damaged, onset line ${s.alarm}, ${LOWER[s.predicted]} with ${Math.round(100 * s.confidence)}% type confidence. Alarm raised by the ${RAISED[s.firedBy]}.`);
-  view.k = 1; view.x = view.y = 0;               // a new scan starts with the whole image
   drawChart(); drawPhase4();
   held = false; holdUntil = 0;
   if (play && !reduced) { pos = 0; playing = true; } else { pos = s.lines - 1; playing = false; }
@@ -660,10 +571,8 @@ const asked = new URLSearchParams(location.search).get("scan");
 let first = scans.findIndex(s => s.id === asked);
 if (first < 0) first = scans.reduce((b, s, i) => s.firedBy === "spike" && s.alarm > 300 && s.alarm < 700 && (b < 0 || s.confidence > scans[b].confidence) ? i : b, -1);
 const askedLine = new URLSearchParams(location.search).get("line");
-const askedZoom = new URLSearchParams(location.search).get("zoom");
 select(Math.max(0, first), askedLine === null);
 if (askedLine !== null) seek(Number(askedLine) || 0);
-if (askedZoom === "box") $("zoomBox").click();
 requestAnimationFrame(tick);
 </script>
 </body>
