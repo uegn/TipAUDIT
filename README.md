@@ -1,4 +1,8 @@
-# Catching AFM tip damage within a few scan lines
+# TipAUDIT: catching AFM tip damage within a few scan lines
+
+**TipAUDIT** stands for **Tip** **AU**to **D**etection and **I**dentifying **T**ool. It
+watches an AFM scan while it is being acquired, raises an alarm when the tip gets damaged
+(detection), and names the kind of damage (identification).
 
 ML for Microscopy Hackathon 3 (December 2026), Challenge 3.10: SPM Tip Degradation Detection.
 The data are AFM topography images. We write "damage" where the organizers write "degradation".
