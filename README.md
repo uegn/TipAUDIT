@@ -54,6 +54,7 @@ change the image by more than 0.3 nm, and in 5 of the 40 public double-tip scans
 
 ## Approach for Solution
 
+<<<<<<< HEAD
 Two convolutional neural networks (CNNs) answer different questions. **TipNet** checks each
 new line for damage. Either TipNet or a separate spike check can raise the alarm.
 **EventNet** then identifies the damage type without changing the alarm time.
@@ -65,17 +66,27 @@ raised the alarm at line 319. Numbers under the convolution layers show output c
 
 **TipNet** (`src/tipdet/model.py`, 59k parameters) is causal: its output for a line uses only
 that line and the 32 before it, never later ones.
+=======
+At the heart of the detector is a small neural network, a **CNN** (convolutional neural
+network; `TipNet` in `src/tipdet/model.py`, 59,000 parameters). It is "causal": when judging a
+scan line, it only looks at that line and the 32 lines before it, never at lines that haven't
+been scanned yet, just like an operator watching the scan live.
+>>>>>>> 463512fda03eafd1ffbfbc7ae19a2c5a6c83f340
 
-- **Input (4 channels per line):** levelled height, its slope along the line, trace − retrace,
-  and the pixel size (1 or 5 nm).
-- **Layers:** 5 convolutions (16 → 48 channels) that look only backwards in time; their
-  dilations (1, 1, 2, 4, 8 lines) give a 33-line view. Each line is then pooled (max + mean)
-  into 7 outputs: a damage score, 5 type scores (clean + 4 damage types) and the tip radius.
-- **Training:** 4,500 simulated strips of 320 lines, made with the organizers' simulator
-  (3,000 on their six sample types + 1,500 on look-alikes we built for the other public samples,
-  `src/tipdet/scenes.py`). A line is labelled "damaged" once the change is visible
-  (> 0.3 nm, the organizers' rule) within its 33-line view. AdamW, 30 epochs, GPU. Never
-  trained on the public scans.
+- **What it sees.** For each line it gets four pieces of information: the height (with the
+  tilt removed), how steeply the height changes along the line, the difference between the
+  forward (trace) and backward (retrace) passes, and the pixel size (1 or 5 nm).
+- **How it is built.** Five convolution layers (growing from 16 to 48 channels) look only
+  backwards in time. Each layer reaches further into the past than the one before (1, 1, 2, 4
+  and 8 lines apart), so together they cover the last 33 lines. The result for each line is
+  summarised (its maximum and average) into 7 numbers: a damage score, a score for each of
+  five classes (clean plus the four damage types) and an estimate of the tip radius.
+- **How it was trained.** On 4,500 short scans of 320 lines that we made with the organizers'
+  simulator: 3,000 using their six sample types, and 1,500 using look-alikes we built for the
+  other samples found in the public scans (`src/tipdet/scenes.py`). A line counts as "damaged"
+  once the tip change has altered the image by more than 0.3 nm (the organizers' rule) within
+  the last 33 lines. Trained for 30 rounds (epochs) with the AdamW optimizer on a GPU. It
+  never saw the public scans during training
 
 The detector (`CombinedDetector` in `src/tipdet/detectors.py`) handles each scan in four phases.
 Phases 1–2 decide when to raise the alarm; phases 3–4 add information without changing it.
