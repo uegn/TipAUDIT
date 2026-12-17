@@ -14,6 +14,9 @@ Team: Giang Vũ, Minh Phạm, Duy Nguyễn
   <img src="results/figures/demo_live_val_007.gif" alt="Live demo of the simulated scan scan_val_007: debris pickup at line 318, alarm at line 319, damage type named as debris pickup">
 </picture>
 
+**Blind test:** replay all 50 blinded scans line by line on the
+[interactive results page](https://uegn.github.io/TipAUDIT/).
+
 ## What's in the dataset?
 
 An AFM topography image is acquired one scan line at a time, and it is the surface dilated by
@@ -346,6 +349,10 @@ outputs can be read on GitHub without running anything.
 This runs the organizers' `blind_submit.py` with our detector and writes `predictions.csv`
 (about 2 minutes for 50 scans). To try it on the validation scans:
 `.\py.cmd scripts\make_submission.py --practice val --out predictions_val.csv`
+
+Our predictions for the organizers' 50 blinded scans are in [predictions.csv](predictions.csv).
+`.\py.cmd scripts\make_blind_page.py --blind <blind folder>` rebuilds the interactive page
+(`docs/index.html`) from the same run.
 
 ### Individual steps
 
