@@ -8,6 +8,9 @@ The data are AFM topography images. We write "damage" where the organizers write
   <img src="results/figures/demo_live_val_007.gif" alt="Live demo of the simulated scan scan_val_007: debris pickup at line 318, alarm at line 319, damage type named as debris pickup">
 </picture>
 
+**Blind test:** replay all 50 blinded scans line by line on the
+[interactive results page](https://uegn.github.io/TipAUDIT/).
+
 ## What's in the dataset?
 
 An AFM topography image is acquired one scan line at a time, and it is the surface dilated by
@@ -403,10 +406,8 @@ This runs the organizers' `blind_submit.py` with our detector and writes `predic
 `.\py.cmd scripts\make_submission.py --practice val --out predictions_val.csv`
 
 Our predictions for the organizers' 50 blinded scans are in [predictions.csv](predictions.csv).
-They were made on 17 December 2026 with the command above, the committed weights and the
-fixed threshold, from the blind-test package with SHA-256 `0cf29555…afcf86`. The detector
-flags 40 scans as damaged (12 gradual blunting, 9 abrupt fracture, 8 double tip, 11 debris
-pickup) and 10 as clean. The true labels are with the organizers, so we cannot score this file.
+`.\py.cmd scripts\make_blind_page.py --blind <blind folder>` rebuilds the interactive page
+(`docs/index.html`) from the same run.
 
 ### Individual steps
 
