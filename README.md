@@ -3,7 +3,10 @@
 ML for Microscopy Hackathon 3 (December 2026), Challenge 3.10: SPM Tip Degradation Detection.
 The data are AFM topography images. We write "damage" where the organizers write "degradation".
 
-![Live demo of the simulated scan scan_val_007 (debris pickup at line 318, alarm at line 319), with the results on all 50 validation scans filling in below](results/figures/demo_dashboard_val_007.gif)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="results/figures/demo_dashboard_val_007_dark.gif">
+  <img src="results/figures/demo_dashboard_val_007.gif" alt="Live demo of the simulated scan scan_val_007 (debris pickup at line 318, alarm at line 319), with the results on all 50 validation scans filling in below">
+</picture>
 
 ## What's in the dataset?
 
@@ -54,63 +57,99 @@ change the image by more than 0.3 nm, and in 5 of the 40 public double-tip scans
 
 ## Approach for Solution
 
-Two convolutional neural networks (CNNs) answer different questions. **TipNet** checks each
-new line for damage. Either TipNet or a separate spike check can raise the alarm.
-**EventNet** then identifies the damage type without changing the alarm time.
+The detector combines a physics-based spike check with two small convolutional neural
+networks (CNNs). **TipNet** scores every new line for damage; either TipNet or the spike check
+can raise the alarm. **EventNet** then names the damage type without changing the alarm time.
+Each scan passes through four phases (`CombinedDetector` in `src/tipdet/detectors.py`):
+phases 1–2 decide when the alarm is raised, phases 3–4 add information afterwards.
 
-![Four phases of AFM tip monitoring: set a healthy baseline, detect damage with TipNet or a spike check, classify it with EventNet, then use TipNet’s radius estimates to reconstruct the surface.](results/figures/method_phases.svg)
+The four animations below follow one validation scan through these phases: `scan_val_007`,
+kinetoplast DNA at 1 nm per pixel and 0.58 s per line, where the tip picks up debris at
+line 318. Every number shown in them is taken from the detector's actual run on that scan.
 
-*On validation scan `scan_val_007`, the tip picked up debris at line 318 and the spike check
-raised the alarm at line 319. Numbers under the convolution layers show output channels.*
+### Phase 1: learn the sample's baseline (first 10% of lines)
 
-**TipNet** (`src/tipdet/model.py`, 59k parameters) is causal: its output for a line uses only
-that line and the 32 before it, never later ones.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="results/figures/method_phase1_baseline_val_007_dark.gif">
+  <img src="results/figures/method_phase1_baseline_val_007.gif" alt="Phase 1 on scan_val_007: TipNet's damage score over the first 102 lines, its median compared with the median of clean training scans">
+</picture>
 
-- **What it sees.** For each line it gets four pieces of information: the height (with the
-  tilt removed), how steeply the height changes along the line, the difference between the
-  forward (trace) and backward (retrace) passes, and the pixel size (1 or 5 nm).
-- **How it is built.** Five convolution layers (growing from 16 to 48 channels) look only
-  backwards in time. Each layer reaches further into the past than the one before (1, 1, 2, 4
-  and 8 lines apart), so together they cover the last 33 lines. The result for each line is
-  summarised (its maximum and average) into 7 numbers: a damage score, a score for each of
-  five classes (clean plus the four damage types) and an estimate of the tip radius.
-- **How it was trained.** On 4,500 short scans of 320 lines that we made with the organizers'
-  simulator: 3,000 using their six sample types, and 1,500 using look-alikes we built for the
-  other samples found in the public scans (`src/tipdet/scenes.py`). A line counts as "damaged"
-  once the tip change has altered the image by more than 0.3 nm (the organizers' rule) within
-  the last 33 lines. Trained for 30 rounds (epochs) with the AdamW optimizer on a GPU. It
-  never saw the public scans during training
+In this dataset the tip never changes in the first 10% of a scan, so these lines show what a
+healthy tip sees on this sample. Some surfaces, such as dense DNA networks, already look
+slightly "blunt" to TipNet. The detector therefore takes the median damage score of the
+healthy lines and compares it with the median over clean training scans. Any excess is
+subtracted from all later scores, much like zeroing an offset before a measurement. On this
+scan the two medians nearly agree (−1.926 against −1.944), so the correction is only 0.017.
 
-The detector (`CombinedDetector` in `src/tipdet/detectors.py`) handles each scan in four phases.
-Phases 1–2 decide when to raise the alarm; phases 3–4 add information without changing it.
+### Phase 2: detect damage (every new line, until the alarm)
 
-1. **Learn the sample (first 10% of lines).** The tip is always healthy here. Some samples
-   (e.g. DNA) already look slightly "damaged" to the CNN, so this starting score is subtracted
-   from all later scores.
-2. **Watch each line (until the alarm).** Two checks run after every line; if either fires,
-   the alarm turns on and stays on. Together they take about 2 ms per line on one CPU core,
-   while a line takes 0.4–1 s to scan.
-   - *Spike check (sudden damage):* surfaces change smoothly from line to line, and a larger
-     tip can only make features look taller. So a one-line upward jump, above the
-     trace/retrace noise and much bigger than any earlier jump in the scan, means the tip
-     changed. No neural network, one threshold, about 0.3 ms per line; it usually fires one
-     line after the damage.
-   - *CNN check (slow or subtle damage, e.g. gradual blunting):* fires when the CNN's damage
-     score stays high for three lines in a row.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="results/figures/method_phase2_detect_val_007_dark.gif">
+  <img src="results/figures/method_phase2_detect_val_007.gif" alt="Phase 2 on scan_val_007: TipNet's layer activations and damage score next to the spike check's height jump, joined by an OR gate that raises the alarm at line 319">
+</picture>
 
-   Both thresholds are set together on the 150 training scans: the pair with the fastest alarm
-   that keeps false alarms on clean scans within the allowed 5% (`models/combined.json`).
-3. **Name the damage (after the alarm).** A second CNN (`EventNet`, 266k parameters; 5
-   convolution layers + 2 dense layers) reads 128 lines before the alarm and 96 starting
-   at the alarm. It adds two channels to TipNet’s four: the line-to-line height change and
-   a mask marking which lines exist. It picks one of four damage types. We trained it on
-   the same simulated strips. No alarm means "clean".
-4. **Estimate tip and surface (after the last line; the only phase using the whole image).**
-   TipNet’s per-line radius guesses are smoothed into one curve (sharp → growing → steady;
-   it stays sharp if there was no alarm). The image is then flattened (tilt, bow, line
-   offsets removed) and the tip blur is undone by erosion with that radius (Villarrubia's
-   surface reconstruction, or tip deconvolution). Ghost copies from a double tip or debris
-   cannot be removed this way.
+Two independent checks run after each line. If either fires, the alarm turns on and stays on.
+
+- **Spike check (sudden damage; no neural network).** A surface changes smoothly from one
+  line to the next, and a larger tip can only make features appear taller (dilation). A
+  one-line upward height jump that exceeds the trace/retrace noise and is far larger than
+  any earlier jump in the same scan therefore points to the tip, not the sample.
+- **TipNet (slow or subtle damage).** A causal CNN reads the newest line and the 32 before
+  it, never later ones. It fires when its damage score stays above the threshold for three
+  lines in a row.
+
+In the animation the spike check fires at line 319, one line after the debris pickup: its
+jump score reaches 11.8 against a threshold of 4.5, where no earlier line exceeded 0.7.
+TipNet alone would have fired at line 328. Both checks together take about 2 ms per line on
+one CPU core, while a line takes 0.4–1 s to scan. The two thresholds are set jointly on the
+150 training scans: the pair with the fastest alarm that keeps false alarms on clean scans
+within the allowed 5% (`models/combined.json`).
+
+**TipNet in detail** (`src/tipdet/model.py`, 59k parameters):
+
+- **Input.** Four channels per line: height with the tilt removed, slope along the fast-scan
+  axis, trace minus retrace, and the pixel size (1 or 5 nm).
+- **Architecture.** Five convolution layers (16 to 48 channels) that look only backwards
+  along the slow-scan axis, with line spacings of 1, 1, 2, 4 and 8, so together they cover
+  33 lines. Max and mean pooling along the line give 7 outputs: a damage score, scores for
+  five classes (clean plus the four damage types) and a tip-radius estimate.
+- **Training.** 4,500 simulated strips of 320 lines from the organizers' simulator: 3,000 on
+  their six sample types and 1,500 on look-alikes we built for the other samples in the
+  public scans (`src/tipdet/scenes.py`). A line is labelled "damaged" once the tip change
+  has altered the image by more than 0.3 nm (the organizers' rule) within the last 33 lines.
+  30 epochs with AdamW. TipNet never saw the public scans during training.
+
+### Phase 3: classify the damage (after the alarm)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="results/figures/method_phase3_classify_val_007_dark.gif">
+  <img src="results/figures/method_phase3_classify_val_007.gif" alt="Phase 3 on scan_val_007: EventNet reads 224 lines around the alarm as six input images and answers debris pickup with 96%">
+</picture>
+
+One line is too little to tell a fracture from a double tip, so the detector waits for 96
+more lines and then runs **EventNet** once (266k parameters; 5 convolution layers, pooling
+and 2 dense layers). EventNet reads 224 lines, 128 before the alarm and 96 from it on, so it
+can compare the same kind of features imaged before and after the tip change. Its input has
+TipNet's four channels plus the line-to-line height change and a mask of which lines exist.
+It was trained on the same simulated strips and picks one of the four damage types; a scan
+without an alarm is reported as clean. Here it answers debris pickup with 96%, which is
+correct. The alarm line is not revised.
+
+### Phase 4: estimate the tip and the surface (after the last line)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="results/figures/method_phase4_reconstruct_val_007_dark.gif">
+  <img src="results/figures/method_phase4_reconstruct_val_007.gif" alt="Phase 4 on scan_val_007: a radius curve fitted to TipNet's per-line estimates, then the flattened image eroded with the fitted tip">
+</picture>
+
+This is the only phase that uses the whole image. TipNet's noisy per-line radius estimates
+are fitted with one simple curve: sharp, then growing, then steady (it stays sharp if there
+was no alarm). The image is flattened (tilt, bow and line offsets removed) and then eroded
+with a tip of the fitted radius, which is Villarrubia's surface reconstruction, often called
+tip deconvolution. On this scan the fit goes from 2 nm to 7.1 nm and the reconstructed
+profile is only slightly sharper. Two limits apply: for debris or a double tip the fitted
+radius describes the added blur, not the real tip shape, and the ghost copies these tips
+draw cannot be removed by erosion.
 
 Side check: on four bead scans, we estimated the tip shape from the image alone before and
 after the alarm (Villarrubia's blind tip reconstruction, which gives an outer bound).
@@ -136,8 +175,6 @@ ours and the baseline's, were set on the 150 public training scans only.
 | Clean scans with a false alarm (of 10) | 1 | 1 |
 | Damage type, macro-F1 (clean and the four types; 0 to 1, higher is better) | 0.25 | **0.78** |
 | Tip apex radius error, nm (RMSE; blunting and fracture scans) | 11.4 | 11.6 |
-
-![Share of damaged validation scans caught within N lines of the onset](results/figures/phase5_summary.png)
 
 The detector needs about 2 ms per line on one CPU core, while a line takes 0.4 to 1 s to scan.
 (The "ms per line" column in `results/metrics.md` is higher, because that run processed 10
