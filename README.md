@@ -402,6 +402,12 @@ This runs the organizers' `blind_submit.py` with our detector and writes `predic
 (about 2 minutes for 50 scans). To try it on the validation scans:
 `.\py.cmd scripts\make_submission.py --practice val --out predictions_val.csv`
 
+Our predictions for the organizers' 50 blinded scans are in [predictions.csv](predictions.csv).
+They were made on 17 December 2026 with the command above, the committed weights and the
+fixed threshold, from the blind-test package with SHA-256 `0cf29555…afcf86`. The detector
+flags 40 scans as damaged (12 gradual blunting, 9 abrupt fracture, 8 double tip, 11 debris
+pickup) and 10 as clean. The true labels are with the organizers, so we cannot score this file.
+
 ### Individual steps
 
 ```powershell
