@@ -2,7 +2,7 @@
 
 **Challenge 3.10, SPM Tip Degradation Detection · ML for Microscopy Hackathon 3 · December 2026**
 
-Team: _add names here_ · Code: https://github.com/uegn/hackathon-project
+Team: _add names here_ · Code: https://github.com/uegn/TipAUDIT
 
 ## Problem
 
