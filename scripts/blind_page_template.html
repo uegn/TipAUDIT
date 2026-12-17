@@ -46,7 +46,17 @@ h2{font-size:18px;letter-spacing:-.3px;font-weight:650}
 :focus-visible{outline:3px solid var(--link)!important;outline-offset:2px}
 .key{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px;margin-top:14px}
 .key i{flex:none;width:22px;height:2px;background:var(--alarm)}
-.player{position:sticky;top:12px}
+.gallery{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+.right{display:grid;gap:16px;min-width:0}
+.closebox{position:absolute;border:1.5px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.7);pointer-events:none}
+.p4grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.75fr) minmax(0,1.4fr);gap:26px;margin-top:14px}
+.p4grid .legend{flex-wrap:wrap;gap:4px 14px;margin-top:6px}
+.strip{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;margin-bottom:8px}
+.strip img{display:block;width:100%;aspect-ratio:160/26;image-rendering:pixelated;border-radius:3px}
+.strip span{font-size:13px;color:var(--muted)}
+.strip span b{color:var(--ink);font-weight:600}
+.legend i.box{width:14px;height:10px;border:1.5px solid var(--bar);background:color-mix(in srgb,var(--bar) 30%,transparent);border-radius:2px}
+.legend i.dash{border-top-style:dashed}
 .status{min-height:62px}
 .status h2{font-size:clamp(18px,1.7vw,23px);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .badge{font-size:11.5px;font-weight:700;letter-spacing:1px;background:var(--alarm);color:var(--on-alarm);border-radius:5px;padding:2px 8px}
@@ -63,7 +73,8 @@ h2{font-size:18px;letter-spacing:-.3px;font-weight:650}
 .mark{position:absolute;left:0;right:0;height:0;border-top:2px dashed var(--alarm);pointer-events:none}
 .mark b{position:absolute;right:6px;font-size:13px;font-weight:600;background:var(--halo);color:var(--ink);padding:1px 7px;border-radius:4px;white-space:nowrap;border:1px solid var(--alarm)}
 .chart{position:relative}
-.chart svg{display:block;width:100%;overflow:visible}
+.chart svg,#tipShape{display:block;width:100%;overflow:visible}
+#tipShape text{fill:var(--muted);font-size:12px}
 .chart text{fill:var(--muted);font-size:12px}
 .legend{display:flex;gap:16px;font-size:13px;color:var(--muted);font-weight:400}
 .legend span{display:flex;align-items:center;gap:6px}
@@ -102,8 +113,8 @@ th{color:var(--muted);font-weight:600;font-size:13px}
 td.n,th.n{text-align:right}
 td button{background:none;border:0;padding:0;color:var(--link);cursor:pointer;text-decoration:underline;text-underline-offset:3px;font-family:ui-monospace,Consolas,monospace;font-size:13px}
 footer{border-top:1px solid var(--line);padding:14px 0 30px;color:var(--muted);font-size:13.5px}
-@media (max-width:1080px){main{grid-template-columns:1fr}.player{position:static}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.how{grid-template-columns:1fr}}
-@media (max-width:720px){.stage{grid-template-columns:1fr}}
+@media (max-width:1080px){main{grid-template-columns:1fr}.gallery{position:static;max-height:none}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.how{grid-template-columns:1fr}}
+@media (max-width:720px){.stage,.p4grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -126,13 +137,14 @@ footer{border-top:1px solid var(--line);padding:14px 0 30px;color:var(--muted);f
   <p class="notice"><strong>These are predictions, not scores.</strong> The true labels are with the organizers. Every alarm line and damage type here is the one in our submitted predictions.csv. Scores on the public validation scans are in the README.</p>
 
   <main>
-    <section class="card" aria-labelledby="galleryTitle">
+    <section class="card gallery" aria-labelledby="galleryTitle">
       <h2 id="galleryTitle">All 50 blinded scans</h2>
       <p class="sub">Grouped by what TipAUDIT called them. Click a scan to replay it.</p>
       <div id="gallery"></div>
       <div class="key"><i></i>Line where the alarm fired</div>
     </section>
 
+    <div class="right">
     <section class="card player" aria-labelledby="statusTitle">
       <div class="status" aria-live="off">
         <h2 id="statusTitle"></h2>
@@ -146,6 +158,7 @@ footer{border-top:1px solid var(--line);padding:14px 0 30px;color:var(--muted);f
             <div class="image" id="image" title="Click or drag to move to a scan line">
               <canvas id="canvas" width="512" height="512"></canvas>
               <div class="mark" id="imageAlarm" hidden><b id="imageAlarmText"></b></div>
+              <div class="closebox" id="closeBox" hidden></div>
             </div>
           </div>
         </div>
@@ -173,6 +186,32 @@ footer{border-top:1px solid var(--line);padding:14px 0 30px;color:var(--muted);f
       </div>
       <p class="verdict" id="verdict"></p>
     </section>
+
+    <section class="card" aria-labelledby="p4Title">
+      <h2 id="p4Title">After the last line: estimate the tip and the surface</h2>
+      <p class="sub" id="p4Note"></p>
+      <div class="p4grid">
+        <div>
+          <div class="label"><div>Tip radius (nm)</div><span id="radiusEnd"></span></div>
+          <div class="chart" id="radiusChart"><svg id="radius" role="img" aria-label="Tip radius per scan line: the network's guess on every line and the curve fitted to it"></svg><div class="tip" id="radiusTip" hidden></div></div>
+          <div class="legend"><span><i style="border-color:var(--network);border-top-width:1.5px"></i>TipNet's guess per line</span><span><i style="border-color:var(--ink);border-top-width:3px"></i>Fitted curve</span></div>
+        </div>
+        <div>
+          <div class="label"><div>Estimated tip shape</div><span>To scale, in nm</span></div>
+          <svg id="tipShape" role="img" aria-label="Cross-section of the fitted tip next to the sharp tip"></svg>
+          <div class="legend"><span><i class="dash" style="border-color:var(--muted)"></i>Sharp tip</span><span><i style="border-color:var(--ink)"></i><span id="tipLegend"></span></span></div>
+        </div>
+        <div>
+          <div class="label"><div>Surface close-up</div><span id="closeInfo"></span></div>
+          <p class="sub" style="margin:-4px 0 8px">Taken where the correction is largest, away from the alarm line. Boxed on the image above once the replay ends.</p>
+          <div class="strip"><img id="closeFlat" alt=""><span><b>Flattened</b> · tilt, bow and line offsets removed</span></div>
+          <div class="strip"><img id="closeSurface" alt=""><span><b>Reconstructed</b> · eroded with the fitted tip</span></div>
+          <div class="chart" id="profileChart"><svg id="profile" role="img" aria-label="Heights along the middle line of the close-up: recorded height and the surface estimate"></svg><div class="tip" id="profileTip" hidden></div></div>
+          <div class="legend"><span><i style="border-color:var(--muted)"></i>Recorded height</span><span><i class="box"></i>Surface estimate</span></div>
+        </div>
+      </div>
+    </section>
+    </div>
   </main>
 
   <div class="how">
@@ -197,7 +236,8 @@ const NAMES = DATA.classNames, LOWER = NAMES.map(n => n.toLowerCase());
 const RAISED = {spike: "spike check (sudden jump)", network: "network (slow change)"};
 const LINES_PER_SECOND = 178, HOLD_MS = 1300, TOP = 8, FLOOR = DATA.floor;
 const THRESHOLD = Math.log(DATA.tau / (1 - DATA.tau));
-const scans = DATA.scans.map(s => ({...s, ev: new Int16Array(bytes(s.evidence).buffer), ty: bytes(s.types), img: new Image()}));
+const scans = DATA.scans.map(s => ({...s, ev: new Int16Array(bytes(s.evidence).buffer), ty: bytes(s.types), img: new Image(),
+  guess: new Uint16Array(bytes(s.guess).buffer), radius: new Uint16Array(bytes(s.radius).buffer)}));
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let cur = 0, pos = 0, playing = false, held = false, holdUntil = 0, last = 0, geo = null;
 
@@ -288,6 +328,117 @@ function drawChart() {           // everything in the evidence chart that does n
   root.append(svg("line", {id: "cross", y1: m.t, y2: m.t + h, stroke: "var(--ink)", "stroke-width": 1, visibility: "hidden"}));
 }
 
+// ---- after the last line: tip radius, tip shape, surface close-up -----------------
+const nm = v => `${v.toFixed(1)} nm`;
+const hovers = {};      // per chart: how to turn a pointer position into tooltip rows
+function hover(chartId, tipId, svgId) {
+  const box = $(chartId), tipBox = $(tipId);
+  box.addEventListener("pointermove", e => {
+    const h = hovers[svgId]; if (!h) return;
+    const r = $(svgId).getBoundingClientRect(), i = Math.max(0, Math.min(h.count - 1, Math.round((e.clientX - r.left - h.x0) / h.w * (h.count - 1))));
+    const x = h.x0 + h.w * i / (h.count - 1), cross = $(svgId + "Cross");
+    cross.setAttribute("x1", x); cross.setAttribute("x2", x); cross.setAttribute("visibility", "visible");
+    const [title, rows] = h.rows(i);
+    tipBox.replaceChildren(el("strong", "", title));
+    rows.forEach(([name, value, colour]) => { const row = el("div"), key = el("i"); key.style.borderColor = colour; row.append(key, el("b", "", value), name); tipBox.append(row); });
+    tipBox.hidden = false;
+    const left = x > h.W * 0.55;
+    tipBox.style.left = left ? "" : `${x + 12}px`; tipBox.style.right = left ? `${h.W - x + 12}px` : ""; tipBox.style.top = "8px";
+  });
+  box.addEventListener("pointerleave", () => { tipBox.hidden = true; const c = $(svgId + "Cross"); if (c) c.setAttribute("visibility", "hidden"); });
+}
+function frame(id, W, H, m, yMax, yStep, yLabel) {       // grid, y ticks and the crosshair of a small chart
+  const root = $(id), w = W - m.l - m.r, h = H - m.t - m.b;
+  root.setAttribute("viewBox", `0 0 ${W} ${H}`); root.setAttribute("height", H); root.replaceChildren();
+  for (let v = 0; v <= yMax + 1e-9; v += yStep) {
+    const y = m.t + h * (1 - v / yMax);
+    root.append(svg("line", {x1: m.l, x2: m.l + w, y1: y, y2: y, stroke: "var(--line)", "stroke-width": 1}));
+    root.append(svg("text", {x: m.l - 7, y: y + 4, "text-anchor": "end"}, yLabel(v)));
+  }
+  return {root, w, h, y: v => m.t + h * (1 - v / yMax)};
+}
+const niceStep = top => [1, 2, 5, 10, 20, 50].find(s => top / s <= 5) || 100;
+
+function drawPhase4() {
+  const s = scans[cur], n = s.lines, c = s.close, finalR = s.radius[n - 1] / 100, sharp = DATA.nominalRadius;
+  // the words
+  let rise = -1, full = n - 1;
+  for (let i = 0; i < n; i++) if (s.radius[i] > 100 * sharp + 1) { rise = i; break; }
+  for (let i = n - 1; i >= 0 && s.radius[i] === s.radius[n - 1]; i--) full = i;
+  let note = "This is the only step that uses the whole image, and nothing here is used to raise the alarm. The blind scans come without a true tip radius, so these are estimates.";
+  if (s.alarm < 0) note += ` No alarm, so the tip is taken as sharp (${sharp} nm) on every line.`;
+  else if (rise < 0) note += ` Here the fit keeps the tip at ${sharp} nm: the network's radius guesses do not rise after the alarm.`;
+  else note += ` Here the fitted radius goes from ${sharp} nm to ${finalR.toFixed(1)} nm, starting at line ${rise}${full - rise < 1 ? " in a single step" : ` and growing over ${full - rise + 1} lines`}.`;
+  if (s.predicted >= 3) note += ` For a ${LOWER[s.predicted]} the radius only describes the added blur; the ghost copies such a tip draws cannot be removed.`;
+  $("p4Note").textContent = note;
+  $("radiusEnd").textContent = `End of scan: ${nm(finalR)}`;
+  $("tipLegend").textContent = `Fitted tip at the end, ${nm(finalR)}`;
+
+  // tip radius per line
+  {
+    const W = Math.max(220, $("radiusChart").clientWidth), H = 190, m = {l: 28, r: 10, t: 8, b: 34};
+    let top = 20; for (let i = DATA.context; i < n; i++) top = Math.max(top, s.guess[i] / 100, s.radius[i] / 100);
+    top = 10 * Math.ceil(top / 10);
+    const f = frame("radius", W, H, m, top, 10, v => v), x = i => m.l + f.w * i / (n - 1);
+    for (let v = 0; v <= 1000; v += W < 300 ? 500 : 200) f.root.append(svg("text", {x: x(v), y: m.t + f.h + 17, "text-anchor": "middle"}, v));
+    f.root.append(svg("text", {x: m.l + f.w / 2, y: H - 2, "text-anchor": "middle"}, "Scan line"));
+    let guess = "", fit = "";
+    for (let i = DATA.context; i < n; i++) guess += `${i > DATA.context ? "L" : "M"}${x(i).toFixed(1)} ${f.y(s.guess[i] / 100).toFixed(1)}`;
+    for (let i = 0; i < n; i++) if (!i || i === n - 1 || s.radius[i] !== s.radius[i - 1] || s.radius[i] !== s.radius[i + 1]) fit += `${fit ? "L" : "M"}${x(i).toFixed(1)} ${f.y(s.radius[i] / 100).toFixed(1)}`;
+    if (s.alarm >= 0) {
+      const left = s.alarm > n * 0.6;
+      f.root.append(svg("line", {x1: x(s.alarm), x2: x(s.alarm), y1: m.t, y2: m.t + f.h, stroke: "var(--alarm)", "stroke-width": 1.5, "stroke-dasharray": "6 4"}));
+      f.root.append(svg("text", {x: x(s.alarm) + (left ? -6 : 6), y: m.t + 12, "text-anchor": left ? "end" : "start", style: "fill:var(--ink);font-weight:600", stroke: "var(--panel)", "stroke-width": 4, "paint-order": "stroke"}, "Alarm"));
+    }
+    f.root.append(svg("path", {d: guess, fill: "none", stroke: "var(--network)", "stroke-width": 1.2, opacity: .8, "stroke-linejoin": "round"}));
+    f.root.append(svg("path", {d: fit, fill: "none", stroke: "var(--panel)", "stroke-width": 6, "stroke-linejoin": "round"}));
+    f.root.append(svg("path", {d: fit, fill: "none", stroke: "var(--ink)", "stroke-width": 2.5, "stroke-linejoin": "round"}));
+    f.root.append(svg("line", {id: "radiusCross", y1: m.t, y2: m.t + f.h, stroke: "var(--ink)", "stroke-width": 1, visibility: "hidden"}));
+    hovers.radius = {x0: m.l, w: f.w, W, count: n, rows: i => [`Line ${i}`, [["TipNet's guess", i < DATA.context ? "none yet" : nm(s.guess[i] / 100), "var(--network)"], ["Fitted curve", nm(s.radius[i] / 100), "var(--ink)"]]]};
+  }
+
+  // tip cross-section, the same scale across and up
+  {
+    const root = $("tipShape"), W = Math.max(160, root.parentElement.clientWidth), H = 190, reach = DATA.tipReach;
+    const per = (W - 8) / (2 * reach), x0 = W / 2, y0 = H - 26, topY = 4;
+    const outline = heights => heights.map((h, k) => `${(x0 + per * (k - reach)).toFixed(1)} ${(y0 - per * h).toFixed(1)}`);
+    root.setAttribute("viewBox", `0 0 ${W} ${H}`); root.setAttribute("height", H); root.replaceChildren();
+    const clip = svg("clipPath", {id: "tipClip"}); clip.append(svg("rect", {x: 4, y: topY, width: W - 8, height: y0 + 8 - topY})); root.append(clip);
+    root.append(svg("rect", {x: 4, y: topY, width: W - 8, height: y0 + 8 - topY, fill: "var(--unscanned)", rx: 4}));
+    const g = svg("g", {"clip-path": "url(#tipClip)"}), blunt = outline(s.tip);
+    g.append(svg("path", {d: `M${4} ${-900}L${blunt.join("L")}L${W - 4} ${-900}Z`, fill: "var(--line)", stroke: "var(--ink)", "stroke-width": 1.6, "stroke-linejoin": "round"}));
+    g.append(svg("path", {d: `M${outline(DATA.sharpTip).join("L")}`, fill: "none", stroke: "var(--muted)", "stroke-width": 1.6, "stroke-dasharray": "5 4"}));
+    root.append(g);
+    [-20, 0, 20].forEach(v => {
+      root.append(svg("line", {x1: x0 + per * v, x2: x0 + per * v, y1: y0 + 8, y2: y0 + 13, stroke: "var(--muted)", "stroke-width": 1}));
+      root.append(svg("text", {x: x0 + per * v, y: H - 1, "text-anchor": "middle"}, v < 0 ? `−${-v}` : v));
+    });
+  }
+
+  // surface close-up
+  {
+    $("closeFlat").src = "data:image/png;base64," + c.flat; $("closeSurface").src = "data:image/png;base64," + c.surface;
+    const count = c.recorded.length, half = 13;
+    $("closeInfo").textContent = `Lines ${c.line - half} to ${c.line + half - 1}, ${Math.round(count * s.pixel)} nm wide`;
+    const box = $("closeBox").style;
+    box.left = `${100 * c.column / n}%`; box.top = `${100 * (c.line - half) / n}%`; box.width = `${100 * count / n}%`; box.height = `${100 * 2 * half / n}%`;
+    const W = Math.max(240, $("profileChart").clientWidth), H = 150, m = {l: 34, r: 0, t: 8, b: 22};
+    const relief = Math.max(...c.recorded, 0.5), step = niceStep(relief), top = step * Math.ceil(relief * 1.05 / step);
+    const f = frame("profile", W, H, m, top, step, v => v), x = k => m.l + f.w * k / (count - 1);
+    f.root.append(svg("text", {x: m.l, y: H - 4}, "0"));
+    f.root.append(svg("text", {x: m.l + f.w / 2, y: H - 4, "text-anchor": "middle"}, `Height (nm) along line ${c.line}`));
+    f.root.append(svg("text", {x: m.l + f.w, y: H - 4, "text-anchor": "end"}, `${Math.round(count * s.pixel)} nm`));
+    const path = values => values.map((v, k) => `${x(k).toFixed(1)} ${f.y(v).toFixed(1)}`).join("L");
+    f.root.append(svg("path", {d: `M${x(0)} ${f.y(0)}L${path(c.estimate)}L${x(count - 1)} ${f.y(0)}Z`, fill: "var(--bar)", opacity: .3}));
+    f.root.append(svg("path", {d: `M${path(c.estimate)}`, fill: "none", stroke: "var(--bar)", "stroke-width": 2, "stroke-linejoin": "round"}));
+    f.root.append(svg("path", {d: `M${path(c.recorded)}`, fill: "none", stroke: "var(--muted)", "stroke-width": 1.5, "stroke-linejoin": "round"}));
+    f.root.append(svg("line", {id: "profileCross", y1: m.t, y2: m.t + f.h, stroke: "var(--ink)", "stroke-width": 1, visibility: "hidden"}));
+    hovers.profile = {x0: m.l, w: f.w, W, count, rows: k => [`${Math.round(k * s.pixel)} nm along the line`, [["Recorded height", nm(c.recorded[k]), "var(--muted)"], ["Surface estimate", nm(c.estimate[k]), "var(--bar)"]]]};
+  }
+}
+hover("radiusChart", "radiusTip", "radius");
+hover("profileChart", "profileTip", "profile");
+
 // ---- one frame -----------------------------------------------------------------
 const signed = v => (v < 0 ? "−" : "") + Math.abs(v).toFixed(1);
 function render() {
@@ -296,6 +447,7 @@ function render() {
   ctx.clearRect(0, 0, DATA.side, DATA.side);
   if (s.img.complete && s.img.naturalWidth) ctx.drawImage(s.img, 0, 0, DATA.side, rows, 0, 0, DATA.side, rows);
   $("imageAlarm").hidden = !alarmed;
+  $("closeBox").hidden = line < s.lines - 1;          // the close-up of the panel below, once the scan is complete
   if (alarmed) {
     $("imageAlarm").style.top = `${100 * (s.alarm + 0.5) / s.lines}%`;
     $("imageAlarmText").style.cssText = s.alarm > s.lines * 0.9 ? "bottom:8px" : "top:6px";
@@ -375,7 +527,7 @@ function select(i, play) {
   const v = $("verdict"); v.replaceChildren(el("strong", "", "Submitted for this scan: "));
   v.append(s.alarm < 0 ? "clean, no alarm (degraded = 0, onset_line = −1)."
     : `damaged, onset line ${s.alarm}, ${LOWER[s.predicted]} with ${Math.round(100 * s.confidence)}% type confidence. Alarm raised by the ${RAISED[s.firedBy]}.`);
-  drawChart();
+  drawChart(); drawPhase4();
   held = false; holdUntil = 0;
   if (play && !reduced) { pos = 0; playing = true; } else { pos = s.lines - 1; playing = false; }
   try { history.replaceState(null, "", `?scan=${s.id}`); } catch (e) {}
@@ -412,7 +564,7 @@ chart.addEventListener("pointermove", e => {
 });
 chart.addEventListener("pointerleave", () => { tip.hidden = true; $("cross").setAttribute("visibility", "hidden"); });
 chart.addEventListener("click", e => seek(chartLine(e)));
-new ResizeObserver(() => { const w = $("chart").clientWidth; if (geo && Math.abs(w - geo.W) > 1) { drawChart(); render(); } }).observe(chart);
+new ResizeObserver(() => { const w = $("chart").clientWidth; if (geo && Math.abs(w - geo.W) > 1) { drawChart(); drawPhase4(); render(); } }).observe(chart);
 
 // ---- start ---------------------------------------------------------------------
 const asked = new URLSearchParams(location.search).get("scan");
