@@ -1,20 +1,19 @@
-"""Presentation GIF, drawn with Plotly: one live demo on top, all validation results below.
+"""Two presentation GIFs, drawn with Plotly: one live demo, and all validation results.
 
     .\\py.cmd scripts\\make_demo_dashboard.py                  # demo of scan_val_007
     .\\py.cmd scripts\\make_demo_dashboard.py scan_val_008     # any validation scan
     .\\py.cmd scripts\\make_demo_dashboard.py dark             # for GitHub's dark theme (..._dark.gif)
 
-Top: the scan streamed through CombinedDetector line by line, exactly as in scoring; it
+Live demo: the scan streamed through CombinedDetector line by line, exactly as in scoring; it
 pauses only on its alarm line (same panel as scripts/make_demo_gif_plotly.py).
-Bottom left: all 50 validation scans, one column per true class. Each gets a coloured frame
-for how our detector did (green: caught within 10 lines, or a clean scan with no alarm;
-yellow-green: caught but late; red: missed, too early, or a false alarm). The demo scan is
-outlined in orange. Bottom right: damaged scans caught per type, ours next to the
-organizers' baseline. The bottom fills in while the demo runs and is complete on the last
-frame. Outcomes come from the saved evaluation run (results/runs/*_val.npz, written by
-evaluate.py) with the thresholds in results/metrics.json.
+Validation results, left: all 50 validation scans, one row per true class. Each gets a
+coloured frame for how our detector did (caught within 10 lines, or a clean scan with no
+alarm; caught but late; missed, too early, or a false alarm). Right: damaged scans caught per
+type, ours next to the organizers' baseline. The scans are added one per frame, and the last
+frame is complete. Outcomes come from the saved evaluation run (results/runs/*_val.npz,
+written by evaluate.py) with the thresholds in results/metrics.json.
 Needs plotly and kaleido (requirements-presentation.txt) and Chrome or Edge.
-Writes results/figures/demo_dashboard_<id>.gif and a still of its last frame (.png).
+Writes results/figures/demo_live_<id>[_dark].gif and results_validation[_dark].gif.
 """
 
 import json
@@ -32,23 +31,25 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from make_demo_gif_plotly import DARK, GRID, INK, INK2, build, snapshot          # the live panel
+from make_demo_gif_plotly import (ALARM, BAR, DARK, GRID, INK, INK2, NETWORK, ONSET, SPIKE, build, gif_palette,
+                                  snapshot)          # the live panel
 from tipdet import paths
 from tipdet.demo import LiveView, stream
 from tipdet.io import CLASS_NAMES, load_manifest, load_scan
 
-WIDTH, TOP_HEIGHT, BOTTOM_HEIGHT, DIVIDER = 1400, 680, 1290, 30
+WIDTH, TOP_HEIGHT, BOTTOM_HEIGHT = 1400, 680, 730
 PAPER, PLOT = "#fafafa", "#fdfdfc"
 EVERY, FAST = 16, 10
 FRAME_MS, ALARM_MS, END_MS = 90, 1500, 4000
+REVEAL_MS, RESULTS_END_MS = 120, 6000        # the results GIF: one scan per frame, then a long hold
 THUMB, FRAME = 89, 4
 OUTCOMES = {  # key: (legend text, colour)
     "good": ("Correct: caught within 10 lines,<br>or clean scan with no alarm", (46, 158, 68)),
-    "late": ("Caught, but late (over 10 lines)", (181, 211, 52)),
-    "bad": ("Missed, too early, or false alarm", (192, 36, 44)),
+    "late": ("Caught, but late<br>(over 10 lines)", (181, 211, 52)),
+    "bad": ("Missed, too early,<br>or false alarm", (192, 36, 44)),
 }
 HIGHLIGHT = (244, 114, 48)
-COLUMNS = ["Clean", "Blunt", "Fracture", "Double<br>tip", "Debris"]
+ROWS = ["Clean", "Blunting", "Fracture", "Double tip", "Debris"]
 OURS, BASE = "#6a4ce2", "#666666"
 DIVIDER_COLOUR, GRID_BACK = (200, 200, 200), (255, 255, 255)
 if DARK:   # GitHub's dark page, with the IBM colour-blind-safe palette
@@ -88,18 +89,18 @@ def thumbnail(entry):
 
 
 def grid_layout(entries):
-    """(row, column) of every validation scan: one column per true class, scans in id order."""
+    """(row, column) of every validation scan: one row per true class, scans in id order."""
     places = {}
-    for column in range(len(CLASS_NAMES)):
-        mine = sorted(e["scan_id"] for e in entries if e["label"]["degradation_class"] == column)
-        for row, scan_id in enumerate(mine):
+    for row in range(len(CLASS_NAMES)):
+        mine = sorted(e["scan_id"] for e in entries if e["label"]["degradation_class"] == row)
+        for column, scan_id in enumerate(mine):
             places[scan_id] = (row, column)
     return places
 
 
 def grid_image(thumbs, places, outcomes, revealed, demo_id):
-    rows = 1 + max(r for r, _ in places.values())
-    image = np.full((rows * THUMB, len(COLUMNS) * THUMB, 3), GRID_BACK, dtype=np.uint8)
+    rows, columns = (1 + max(place[k] for place in places.values()) for k in (0, 1))
+    image = np.full((rows * THUMB, columns * THUMB, 3), GRID_BACK, dtype=np.uint8)
     for scan_id, (r, c) in places.items():
         y, x = r * THUMB, c * THUMB
         image[y:y + THUMB, x:x + THUMB] = thumbs[scan_id]
@@ -116,20 +117,20 @@ def grid_image(thumbs, places, outcomes, revealed, demo_id):
 
 
 def bottom_figure(grid, counts_ours, counts_base, totals, headline):
-    fig = make_subplots(rows=1, cols=2, column_widths=[0.4, 0.6], horizontal_spacing=0.09)
+    fig = make_subplots(rows=1, cols=2, column_widths=[0.71, 0.29], horizontal_spacing=0.07)
     height, width = grid.shape[:2]
     fig.add_trace(go.Image(z=grid, hoverinfo="skip"), row=1, col=1)
-    fig.update_xaxes(range=[-0.5, width - 0.5], visible=False, constrain="domain", row=1, col=1)
-    fig.update_yaxes(range=[height + 175, -80], visible=False, scaleanchor="x", constrain="domain",
+    fig.update_xaxes(range=[-96, width - 0.5], visible=False, constrain="domain", row=1, col=1)   # room for row labels
+    fig.update_yaxes(range=[height + 90, -4], visible=False, scaleanchor="x", constrain="domain",
                      constraintoward="top", row=1, col=1)
-    for c, label in enumerate(COLUMNS):
-        fig.add_annotation(x=(c + 0.5) * THUMB, y=-8, text=label, showarrow=False, yanchor="bottom",
+    for r, label in enumerate(ROWS):
+        fig.add_annotation(x=-10, y=(r + 0.5) * THUMB, text=label, showarrow=False, xanchor="right",
                            font={"size": 17, "color": INK}, row=1, col=1)
     for k, (key, (text, colour)) in enumerate(OUTCOMES.items()):
-        y = height + 32 + [0, 60, 100][k]
-        fig.add_shape(type="rect", x0=0, x1=20, y0=y - 10, y1=y + 10, line={"color": f"rgb{colour}", "width": 4},
+        x, y = [0, 345, 640][k], height + 45
+        fig.add_shape(type="rect", x0=x, x1=x + 20, y0=y - 10, y1=y + 10, line={"color": f"rgb{colour}", "width": 4},
                       fillcolor=PAPER, row=1, col=1)
-        fig.add_annotation(x=32, y=y + (13 if k == 0 else 0), text=f"{text} ({totals[key]})", showarrow=False,
+        fig.add_annotation(x=x + 32, y=y, text=f"{text} ({totals[key]})", showarrow=False,
                            xanchor="left", align="left", font={"size": 17, "color": INK}, row=1, col=1)
 
     types = ["Gradual<br>blunting", "Abrupt<br>fracture", "Double<br>tip", "Debris<br>pickup"]
@@ -142,17 +143,16 @@ def bottom_figure(grid, counts_ours, counts_base, totals, headline):
     fig.update_layout(barmode="group", bargap=0.35, bargroupgap=0.08)
 
     left, right = fig.get_subplot(1, 1).xaxis.domain, fig.get_subplot(1, 2).xaxis.domain
-    for x, title, sub in ((0.0, "<b>All validation runs of the model</b>", "Our detector on the 50 validation scans"),
-                          (right[0] - 0.035, "<b>Damaged scans caught, by type</b>",
-                           "Out of 10 validation scans per type, higher is better")):
+    for x, title, sub in ((0.075, "<b>All validation runs of the model</b>", "Our detector on the 50 validation scans"),
+                          (right[0] - 0.035, "<b>Caught, by damage type</b>", "Out of 10 scans per type")):
         fig.add_annotation(x=x, y=1.0, yshift=88, xref="paper", yref="paper", xanchor="left", yanchor="bottom",
                            showarrow=False, text=title, font={"size": 27, "color": INK})
         fig.add_annotation(x=x, y=1.0, yshift=60, xref="paper", yref="paper", xanchor="left", yanchor="bottom",
                            showarrow=False, text=sub, font={"size": 18, "color": INK})
-    fig.add_annotation(x=0.0, y=1.0, yshift=30, xref="paper", yref="paper", xanchor="left", yanchor="bottom",
+    fig.add_annotation(x=0.075, y=1.0, yshift=30, xref="paper", yref="paper", xanchor="left", yanchor="bottom",
                        showarrow=False, text=f"<b>{headline}</b>", font={"size": 18, "color": INK})
     fig.update_layout(width=WIDTH, height=BOTTOM_HEIGHT, paper_bgcolor=PAPER, plot_bgcolor=PAPER,
-                      font={"family": "Arial", "size": 16, "color": INK2}, margin={"l": 90, "r": 40, "t": 130, "b": 70},
+                      font={"family": "Arial", "size": 16, "color": INK2}, margin={"l": 30, "r": 30, "t": 130, "b": 70},
                       template="plotly_dark" if DARK else None, showlegend=True, legend={"orientation": "h", "x": right[0] - 0.035, "xanchor": "left", "y": 1.0,
                                                "yanchor": "bottom", "font": {"size": 18, "color": INK}})
     return fig
@@ -184,7 +184,7 @@ def main():
     damaged = [s for s in by_id if onsets[s] >= 0]
     headline = f"Damaged scans caught: {sum(0 <= onsets[s] <= ours[s] for s in damaged)} of {len(damaged)}"
     places = grid_layout(entries)
-    order = sorted(places, key=lambda s: places[s])            # fill row by row
+    order = sorted(places, key=lambda s: places[s][::-1])      # fill column by column: every class grows together
     print("building thumbnails ...", flush=True)
     thumbs = {s: thumbnail(by_id[s]) for s in by_id}
 
@@ -204,48 +204,43 @@ def main():
         shown = set(order[:k])
         return [sum(1 for s in shown if classes[s] == c and 0 <= onsets[s] <= alarm_of[s]) for c in range(1, 5)]
 
-    n = len(order)
-    reveal = [round(n * (t + 1) / len(ticks)) for t in range(len(ticks))]
-    keys, durations = [], []
-    for t, k in zip(ticks, reveal):
-        if keys and keys[-1] == (t, k):
-            durations[-1] += FRAME_MS
+    # Two GIFs: the live demo, and the validation results filling in scan by scan.
+    live, live_ms = [], []
+    for t in ticks:
+        if live and live[-1] == t:
+            live_ms[-1] += FRAME_MS
         else:
-            keys.append((t, k))
-            durations.append(FRAME_MS)
-    durations[-1] += END_MS
-    needed = sorted({k for _, k in keys})
-    print(f"rendering {len(snaps)} live panels and {len(needed)} result panels for {len(keys)} frames ...", flush=True)
+            live.append(t)
+            live_ms.append(FRAME_MS)
+    live_ms[-1] += END_MS
+    n = len(order)
+    results_ms = [REVEAL_MS] * (n - 1) + [REVEAL_MS + RESULTS_END_MS]
+    print(f"rendering {len(snaps)} live panels and {n} result panels ...", flush=True)
+    theme = "_dark" if DARK else ""
     with tempfile.TemporaryDirectory() as tmp:
         figs, files = [], {}
         for t, snap in enumerate(snaps):
             figs.append(top_figure(view, snap))
             files["top", t] = str(Path(tmp) / f"top_{t:04d}.png")
-        for k in needed:
-            grid = grid_image(thumbs, places, outcomes, set(order[:k]), demo_id)
+        for k in range(1, n + 1):
+            grid = grid_image(thumbs, places, outcomes, set(order[:k]), None)
             figs.append(bottom_figure(grid, caught(ours, k), caught(base, k), totals, headline))
             files["bottom", k] = str(Path(tmp) / f"bottom_{k:03d}.png")
-        heights = [TOP_HEIGHT] * len(snaps) + [BOTTOM_HEIGHT] * len(needed)
-        for fig, path, h in zip(figs, files.values(), heights):
+        heights = [TOP_HEIGHT] * len(snaps) + [BOTTOM_HEIGHT] * n
+        for fig, h in zip(figs, heights):
             fig.update_layout(width=WIDTH, height=h)
         pio.write_images(figs, list(files.values()), scale=1)
 
-        frames = []
-        total = TOP_HEIGHT + DIVIDER + BOTTOM_HEIGHT
-        for t, k in keys:
-            frame = Image.new("RGB", (WIDTH, total), PAPER)
-            frame.paste(Image.open(files["top", t]).convert("RGB"), (0, 0))
-            y = TOP_HEIGHT + DIVIDER // 2
-            frame.paste(DIVIDER_COLOUR, (40, y, WIDTH - 40, y + 2))
-            frame.paste(Image.open(files["bottom", k]).convert("RGB"), (0, TOP_HEIGHT + DIVIDER))
-            frames.append(frame)
-        last = frames[-1].copy()
-        palette = last.quantize(colors=220, method=Image.Quantize.MEDIANCUT)
-        frames = [f.quantize(palette=palette, dither=Image.Dither.NONE) for f in frames]
-        out = paths.FIGURES / f"demo_dashboard_{demo_id.replace('scan_', '')}{'_dark' if DARK else ''}.gif"
-        frames[0].save(out, save_all=True, append_images=frames[1:], duration=durations, loop=0, optimize=True)
-        last.save(out.with_suffix(".png"))
-    print("saved", out, f"({out.stat().st_size / 1e6:.1f} MB)")
+        for name, keys, durations in (
+                (f"demo_live_{demo_id.replace('scan_', '')}{theme}.gif", [("top", t) for t in live], live_ms),
+                (f"results_validation{theme}.gif", [("bottom", k) for k in range(1, n + 1)], results_ms)):
+            frames = [Image.open(files[key]).convert("RGB") for key in keys]
+            palette = gif_palette(frames[-1], [NETWORK, SPIKE, ONSET, ALARM, BAR, OURS, BASE]
+                                  + [colour for _, colour in OUTCOMES.values()])
+            frames = [f.quantize(palette=palette, dither=Image.Dither.NONE) for f in frames]
+            out = paths.FIGURES / name
+            frames[0].save(out, save_all=True, append_images=frames[1:], duration=durations, loop=0, optimize=True)
+            print("saved", out, f"({out.stat().st_size / 1e6:.1f} MB)")
 
 
 if __name__ == "__main__":

@@ -52,6 +52,16 @@ def sentence_case(text):
     return "  ·  ".join(part[:1].upper() + part[1:] for part in text.split("  ·  "))
 
 
+def gif_palette(frame, colours, size=220):
+    """GIF palette taken from one frame, with the given line and label colours sure of a place."""
+    side = max(1, frame.width // len(colours))
+    sheet = Image.new("RGB", (frame.width, frame.height + side), colours[0])
+    sheet.paste(frame, (0, 0))
+    for k, colour in enumerate(colours):
+        sheet.paste(Image.new("RGB", (side, side), colour), (k * side, frame.height))
+    return sheet.quantize(colors=size, method=Image.Quantize.MEDIANCUT)
+
+
 def shown_image(view):
     n = view.n // BLOCK
     with warnings.catch_warnings():
@@ -215,7 +225,7 @@ def main():
                     frame.paste((228, 228, 228), (40, y, WIDTH - 40, y + 2))
             frames.append(frame)
         last = frames[-1].copy()
-        palette = frames[-1].quantize(colors=200, method=Image.Quantize.MEDIANCUT)
+        palette = gif_palette(frames[-1], [NETWORK, SPIKE, ONSET, ALARM, BAR], 200)
         frames = [f.quantize(palette=palette, dither=Image.Dither.NONE) for f in frames]
         out = paths.FIGURES / f"demo_{'_'.join(i.replace('scan_', '') for i in ids)}{'_dark' if DARK else ''}.gif"
         frames[0].save(out, save_all=True, append_images=frames[1:], duration=durations, loop=0, optimize=True)

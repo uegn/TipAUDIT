@@ -4,8 +4,8 @@ ML for Microscopy Hackathon 3 (December 2026), Challenge 3.10: SPM Tip Degradati
 The data are AFM topography images. We write "damage" where the organizers write "degradation".
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="results/figures/demo_dashboard_val_007_dark.gif">
-  <img src="results/figures/demo_dashboard_val_007.gif" alt="Live demo of the simulated scan scan_val_007 (debris pickup at line 318, alarm at line 319), with the results on all 50 validation scans filling in below">
+  <source media="(prefers-color-scheme: dark)" srcset="results/figures/demo_live_val_007_dark.gif">
+  <img src="results/figures/demo_live_val_007.gif" alt="Live demo of the simulated scan scan_val_007: debris pickup at line 318, alarm at line 319, damage type named as debris pickup">
 </picture>
 
 ## What's in the dataset?
@@ -175,6 +175,36 @@ ours and the baseline's, were set on the 150 public training scans only.
 | Clean scans with a false alarm (of 10) | 1 | 1 |
 | Damage type, macro-F1 (clean and the four types; 0 to 1, higher is better) | 0.25 | **0.78** |
 | Tip apex radius error, nm (RMSE; blunting and fracture scans) | 11.4 | 11.6 |
+
+### All 50 validation scans
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="results/figures/results_validation_dark.gif">
+  <img src="results/figures/results_validation.gif" alt="All 50 validation scans in one row per true class, each framed by how the detector did, next to a bar chart of damaged scans caught per type for our detector and the organizers' baseline">
+</picture>
+
+Left: every validation scan, one row per true class, framed by outcome. 32 are correct
+(damage caught within 10 lines of the onset, or a clean scan with no alarm), 10 are caught
+but more than 10 lines late, and 8 are wrong (missed, alarm before the onset, or a false
+alarm on a clean scan). Right: damaged scans caught per type, out of 10 each. The largest
+gains over the baseline are for abrupt fracture (9 against 3) and double tip (7 against 0).
+
+### One example per damage type
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="results/figures/demo_types_val_dark.gif">
+  <img src="results/figures/demo_types_val.gif" alt="Four validation scans streamed line by line, one per damage type, each with the image so far, the evidence from TipNet and the spike check, and the named damage type">
+</picture>
+
+Four validation scans (`scan_val_033`, `028`, `008` and `030`), streamed through the detector
+line by line as in scoring. Each panel
+shows the image so far, the evidence from TipNet ("network") and from the spike check, and
+EventNet's answer once the alarm is up.
+
+Blunting builds up over many lines, so TipNet's evidence rises slowly and the alarm comes 25
+lines after the onset. The fracture scan is a weak case: the alarm is 133 lines late and
+EventNet cannot decide between blunting and fracture. The double tip and the debris pickup
+are caught within 4 lines and 1 line.
 
 The detector needs about 2 ms per line on one CPU core, while a line takes 0.4 to 1 s to scan.
 (The "ms per line" column in `results/metrics.md` is higher, because that run processed 10
