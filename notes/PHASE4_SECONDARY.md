@@ -127,6 +127,6 @@ running in parallel.
 ## Still open
 
 - How reconstruction is graded: `predictions.csv` has no columns for radius or surface
-  (question 5 in [QUESTIONS_FOR_SLACK.md](QUESTIONS_FOR_SLACK.md)).
+  (question 5 in [the archived organizer questions](../obsolete/notes/QUESTIONS_FOR_SLACK.md)).
 - Using the blind tip estimate inside the surface correction would let it remove
   double-tip and debris ghosts on scenes with sharp features. Not done.

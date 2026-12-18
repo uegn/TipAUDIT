@@ -111,6 +111,6 @@ public clean scans it is 2 of 40 = 5 %, exactly the limit.
 ## The 90-degree scan
 
 Not used. The detector interface `step(y, row_trace, row_retrace)` has no way to request
-one; `rescan_perpendicular` exists only in the simulator. Question 1 in
-[QUESTIONS_FOR_SLACK.md](QUESTIONS_FOR_SLACK.md) is still open. If it becomes available
-it would fit naturally as a confirmation step for the network alarm on slow blunting.
+one; `rescan_perpendicular` exists only in the simulator (see
+[question 1 for the organizers](../obsolete/notes/QUESTIONS_FOR_SLACK.md)).
+A perpendicular scan could help confirm the network alarm on slow blunting.

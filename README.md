@@ -17,6 +17,11 @@ Team: Giang Vũ, Minh Phạm, Duy Nguyễn
 **Blind test:** replay all 50 blinded scans line by line on the
 [interactive results page](https://uegn.github.io/TipAUDIT/).
 
+**Why it matters:** stopping at our alarm would have spared 74% of the lines that the
+validation scans recorded with a damaged tip. An alarm with a named damage type is the
+trigger automated SPM needs to pause, exchange or condition the tip, and resume. More in the
+[summary](docs/SUMMARY.md).
+
 ## What's in the dataset?
 
 An AFM topography image is acquired one scan line at a time, and it is the surface dilated by
@@ -72,10 +77,9 @@ can raise the alarm. **EventNet** then names the damage type without changing th
 Each scan passes through four phases (`CombinedDetector` in `src/tipdet/detectors.py`):
 phases 1–2 decide when the alarm is raised, phases 3–4 add information afterwards.
 
-The animations for phases 1 to 3 follow one validation scan: `scan_val_007`, kinetoplast DNA
-at 1 nm per pixel and 0.58 s per line, where the tip picks up debris at line 318. Phase 4 uses
-a grating scan, where the correction is easier to see. Every number shown is taken from the
-detector's actual run on that scan.
+The four animations follow one validation scan: `scan_val_007`, kinetoplast DNA at 1 nm per
+pixel and 0.58 s per line, where the tip picks up debris at line 318. Every number shown is
+taken from the detector's actual run on that scan.
 
 ### Phase 1: learn the sample's baseline (first 10% of lines)
 
@@ -148,26 +152,39 @@ correct. The alarm line is not revised.
 ### Phase 4: estimate the tip and the surface (after the last line)
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="results/figures/method_phase4_reconstruct_val_029_dark.gif">
-  <img src="results/figures/method_phase4_reconstruct_val_029.gif" alt="Phase 4 on scan_val_029: a radius curve fitted to TipNet's per-line estimates, the estimated tip shape, then the flattened image eroded with the fitted tip, shown on one grating trench">
+  <source media="(prefers-color-scheme: dark)" srcset="results/figures/method_phase4_reconstruct_val_007_dark.gif">
+  <img src="results/figures/method_phase4_reconstruct_val_007.gif" alt="Phase 4 on scan_val_007: a radius curve fitted to TipNet's per-line estimates, the estimated tip shape, then the flattened image eroded with the fitted tip, shown on a close-up at the edge of the DNA network">
 </picture>
 
-This is the only phase that uses the whole image. The animation uses `scan_val_029`, a
-grating whose tip fractures at line 185, because step edges show the correction clearly.
+This is the only phase that uses the whole image, and the least mature part of our method.
+It is our attempt to go one step beyond the alarm: to estimate the damaged tip and to correct
+the image with it. The close-up sits on the lower right edge of the DNA network, with the
+network on the left and bare substrate on the right.
 
-- **Tip radius.** TipNet's noisy per-line radius estimates are fitted with one simple curve:
-  sharp, then growing, then steady (it stays sharp if there was no alarm). Here the fit jumps
-  from 2 nm to 20.1 nm at the alarm; the simulated tip really broke to 19.7 nm.
-- **Tip shape.** The estimated tip is a 15° cone with a rounded apex of the fitted radius.
+- **Tip radius.** We try to describe the tip with one radius per line. TipNet's noisy
+  per-line radius estimates are fitted with one simple curve: sharp, then growing, then
+  steady (it stays sharp if there was no alarm). Here the fit grows from 2 nm and levels off
+  at 7.1 nm at line 414.
+- **Tip shape.** We assume a 15° cone with a rounded apex of the fitted radius.
 - **Surface.** The image is flattened (tilt, bow and line offsets removed) and then eroded
   with that tip, which is Villarrubia's surface reconstruction, often called tip
-  deconvolution. The blunt tip records the trench as 28 nm wide at half depth. After
-  erosion it is 56 nm wide, close to the 54 nm that the sharp tip recorded on the same
-  grating before the damage.
+  deconvolution. Along the close-up line it lowers the recorded heights by up to 0.9 nm and
+  narrows the bumps at the network's edge.
 
-Two limits apply. Erosion cannot recover what the tip never touched, such as the bottom
-corners of the trench. For debris or a double tip the fitted radius only describes the added
-blur, and the ghost copies these tips draw cannot be removed.
+On this scan the result is modest, and we do not claim more. Debris does not simply round
+the tip, so the fitted radius only describes the added blur, and the ghost shapes the debris
+draws stay in the image. Erosion also cannot recover what the tip never touched. Over the
+blunting and fracture validation scans our radius error is 11.6 nm, no better than the
+organizers' baseline (11.4 nm).
+
+A simpler case shows what the approach can do: `scan_val_029`, a grating whose tip fractures
+at line 185 ([animation](results/figures/method_phase4_reconstruct_val_029_dark.gif),
+[light version](results/figures/method_phase4_reconstruct_val_029.gif)). It is simpler
+because a fracture leaves a single, blunter apex, which one radius describes well, and
+because the step edges of a grating show the correction clearly. There the fit jumps from
+2 nm to 20.1 nm at the alarm, and the simulated tip really broke to 19.7 nm. A trench that
+the blunt tip records as 28 nm wide at half depth is 56 nm wide after erosion, close to the
+54 nm the sharp tip recorded on the same grating before the damage.
 
 Side check: on four bead scans, we estimated the tip shape from the image alone before and
 after the alarm (Villarrubia's blind tip reconstruction, which gives an outer bound).
@@ -238,40 +255,101 @@ Full tables and figures:
 - Blind tip reconstruction: [results/phase4_tip_reconstruction.md](results/phase4_tip_reconstruction.md)
 - Why the alarm fired, one scan per damage type plus one clean scan: `results/figures/phase3_alarm_examples.png`
 
-## Current model limitations
+## Honest failure analysis
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="results/figures/demo_failures_val_dark.gif">
+  <img src="results/figures/demo_failures_val.gif" alt="Two validation scans streamed line by line. Left: a gradual blunting whose alarm comes 130 lines after the onset. Right: a double tip that never raises an alarm">
+</picture>
+
+Left, a hard case (`scan_val_006`, gradual blunting): TipNet's evidence creeps up to the
+threshold and the alarm comes 130 lines after the onset. Right, a missed case
+(`scan_val_036`, double tip): the ghost copies are visible in the image, but neither the spike
+check nor TipNet reacts in the 697 lines that follow.
+
+### Slow damage and sudden damage fail in different ways
+
+| Validation scans | Gradual (blunting) | Abrupt (fracture, double tip, debris) |
+| --- | ---: | ---: |
+| Caught | 9 of 10 | 24 of 30 |
+| Alarm raised by the spike check / by TipNet | 0 / 9 | 20 / 4 |
+| Caught on the onset line or the next | 0 | 20 |
+| Median delay of the caught scans, lines | 70 | 1 |
+
+The 150 training scans show the same split: 0 of 30 blunting scans and 60 of 90 abrupt scans
+are caught within one line (median delay 51 lines against 1). Blunting is always late and
+rarely missed. An abrupt change is caught at once or, if it is weak, not at all.
+(The blunting median of 88 lines in the figure below is the official score, which also counts
+the missed scan.)
+
+### Why gradual blunting is late
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="results/figures/blunting_delay_dark.png">
+  <img src="results/figures/blunting_delay.png" alt="Left: median alarm delay per damage type, 88 lines for gradual blunting against 1 to 2.5 for the others. Right: the ten gradual-blunting validation scans from onset to alarm, each with the line where the change first becomes measurable">
+</picture>
+
+Each bar is one blunting scan, from the true onset to our alarm. The short vertical mark is the line
+where the change first becomes measurable. The delay has three parts, and only the last one
+is a design choice.
+
+1. **At first there is nothing to see.** The apex radius grows a little on every line. On the
+   validation scans the change passes 0.3 nm a median of 16 lines after the onset (1 to 70).
+2. **Then the evidence builds up slowly.** The alarm comes a median of 54 lines after the
+   change is measurable. By then the true apex radius has grown from 2 nm to a median of
+   10 nm (2.5 to 19 nm), so the lines in between are already degraded. This is the part a
+   better detector should shorten.
+3. **We ask the evidence to persist.** TipNet must stay above its threshold for three lines,
+   and the threshold is set by the false-alarm limit. On a real instrument the apex can
+   switch for a few lines over a feature and recover, and those lines are data worth
+   keeping, so an alarm should mean a lasting change. The challenge scans contain no such
+   reversible events, so this benefit is not tested here, and it accounts for 3 of the lines.
+
+Per-scan numbers: [results/failure_analysis.md](results/failure_analysis.md), made by
+`scripts/failure_analysis.py`. GIF: `scripts/make_demo_failures.py`. Figure:
+`scripts/make_limits_figure.py`.
+
+## Other limitations
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="results/figures/limits_validation_dark.png">
-  <img src="results/figures/limits_validation.png" alt="Left: outcome on the 50 validation scans, median delay per damage type, and the delay of every gradual-blunting scan. Right: image tiles of the 18 scans that are caught late, missed, alarmed too early or falsely alarmed, in four groups, each with the true onset and our alarm drawn on the image">
+  <img src="results/figures/limits_validation.png" alt="Image tiles of ten validation scans that are caught late, missed, alarmed too early or falsely alarmed, in three groups by cause, each with the true onset and our alarm drawn on the image">
 </picture>
 
-18 of the 50 validation scans are not handled correctly: 10 caught more than 10 lines late,
-6 missed, 1 alarm before the onset and 1 false alarm. The figure shows all of them.
+Besides the eight late or missed blunting scans above, ten more validation scans are not
+handled correctly: 3 caught more than 10 lines late, 5 missed, 1 alarm before the onset and
+1 false alarm. The figure shows all ten.
 
-1. **Gradual blunting is caught, but late.** The image drifts and never jumps, so the spike
-   check stays silent and TipNet must wait for the blur to build up. The median delay is 88
-   lines, against 1–2.5 for the other damage types. Part of it cannot be avoided: in most
-   of these scans the change passes the 0.3 nm visibility limit only 14–70 lines after the
-   onset.
-2. **Small changes at 5 nm per pixel.** On thin fibers and DNA strands the damaged tip changes
+1. **Small changes at 5 nm per pixel.** On thin fibers and DNA strands the damaged tip changes
    the image by at most 1.9–2.7 nm. Three scans are caught 44–261 lines late, one is missed.
-3. **Double tip with little to see.** Three double tips are missed. Their ghost copies change
+2. **Double tip with little to see.** Three double tips are missed. Their ghost copies change
    the image by 0.3–5.1 nm, and in `scan_val_026` never by more than the visibility limit.
-4. **The scene itself misleads.** Large smooth bacteria hide a debris pickup and cause the
+   A likely reason is that a second apex which sits higher than the first only touches
+   tall features, so on a low sample it draws faint ghosts or none. Such a tip, or a ghost
+   that falls on flat ground, makes no one-line jump and no blur. Only 16 of the 30 training
+   double tips are caught.
+3. **The scene itself misleads.** Large smooth bacteria hide a debris pickup and cause the
    only false alarm on a clean scan. A flat-topped shape sets off the spike check 242 lines
    before the real damage.
-
-Next steps: add up weak evidence over many lines for slow damage (a first attempt caused
-early alarms), train on more scenes with thin fibers and large smooth features, and use a 90°
-rescan to confirm a slow alarm (the simulator offers one, but the detector cannot request it).
 
 Not shown in the figure:
 
 - **False alarms are at the 5% limit:** 2 of the 40 public clean scans raise an alarm.
-- **Tip radius and surface estimates are no better than the organizers' baseline.** The
-  surface could only be checked on scans we simulated ourselves.
+- **Type errors are among the abrupt types.** The named type is right on gradual versus
+  abrupt in 32 of the 33 caught validation scans, and on the exact type in 30. Over all 129
+  caught public scans it is 126 and 112, so nearly all errors confuse fracture, double tip
+  and debris pickup with one another.
+- **Tip radius and surface estimates are no better than the organizers' baseline.** A radius
+  describes a tip with one apex, as after blunting or a fracture. A double tip or picked-up
+  debris adds a second contact point, which draws a ghost copy of every feature; a radius
+  cannot describe that, and the ghosts stay in the reconstructed surface. The surface could
+  only be checked on scans we simulated ourselves.
 - **The blind tip reconstruction is only a side check.** It gives an outer bound on the tip
   shape and needs features sharper than the tip.
+
+Next steps: add up weak evidence over many lines for slow damage (a first attempt caused
+early alarms), train on more scenes with thin fibers and large smooth features, and use a 90°
+rescan to confirm a slow alarm (the simulator offers one, but the detector cannot request it).
 
 ## How to run
 
@@ -333,6 +411,11 @@ Always run Python through `py.cmd` from the repo root, so everyone uses the same
 The notebook streams single validation scans and shows the alarm firing live. Its saved
 outputs can be read on GitHub without running anything.
 
+To regenerate the Plotly GIFs in this README, install the optional
+[presentation dependencies](requirements-presentation.txt) with
+`.\py.cmd -m pip install -r requirements-presentation.txt`. Kaleido also needs Chrome or Edge.
+These extras are not needed for predictions or the notebook.
+
 ### Reproduce every number and figure
 
 ```powershell
@@ -385,11 +468,12 @@ Our predictions for the organizers' 50 blinded scans are in [predictions.csv](pr
 | `models/` | Trained network weights and the detector's thresholds (`combined.json`) |
 | `scripts/` | Entry points that reproduce results |
 | `notebooks/` | `demo.ipynb`: the alarm firing live on single scans |
-| `docs/` | Two-page summary and video script |
-| `notes/` | What we learned in each phase, open questions for the organizers |
+| `docs/` | Interactive blind-test replay, summary and video script |
+| `notes/` | Dataset facts and technical notes for each phase |
 | `results/` | Figures and metric tables |
 | `tests/` | Tests: "no peeking at future lines" and the reconstruction code |
 | `data/` | Organizers' package (not in git) |
+| [`obsolete/`](obsolete/) | Superseded figures, presentation drafts and historical notes; not needed to run the project |
 
 ## Rules we hold ourselves to
 
@@ -404,5 +488,3 @@ Our predictions for the organizers' 50 blinded scans are in [predictions.csv](pr
 - **Blind-test ready.** Detectors never see `sample_source` / `sample_category` (the labels
   saying what kind of sample a scan shows), because the blind test set does not provide them.
 - **Reproducible.** Fixed seeds, pinned environment, one command for every reported number.
-
-Open questions for the organizers: [notes/QUESTIONS_FOR_SLACK.md](notes/QUESTIONS_FOR_SLACK.md)
