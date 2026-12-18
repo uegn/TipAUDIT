@@ -313,8 +313,10 @@ handled correctly: 3 caught more than 10 lines late, 5 missed, 1 alarm before th
    the image by at most 1.9–2.7 nm. Three scans are caught 44–261 lines late, one is missed.
 2. **Double tip with little to see.** Three double tips are missed. Their ghost copies change
    the image by 0.3–5.1 nm, and in `scan_val_026` never by more than the visibility limit.
-   A second apex that is recessed, or a ghost that falls on flat ground, makes no one-line
-   jump and no blur. Only 16 of the 30 training double tips are caught.
+   A likely reason is that a second apex which sits higher than the first only touches
+   tall features, so on a low sample it draws faint ghosts or none. Such a tip, or a ghost
+   that falls on flat ground, makes no one-line jump and no blur. Only 16 of the 30 training
+   double tips are caught.
 3. **The scene itself misleads.** Large smooth bacteria hide a debris pickup and cause the
    only false alarm on a clean scan. A flat-topped shape sets off the spike check 242 lines
    before the real damage.
