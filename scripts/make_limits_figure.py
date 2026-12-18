@@ -1,20 +1,22 @@
-"""README figure: the validation scans our detector catches late or gets wrong, grouped by cause.
+"""Two README figures: why gradual blunting is late, and the validation scans we get wrong.
 
     .\\py.cmd scripts\\make_limits_figure.py          # light page
     .\\py.cmd scripts\\make_limits_figure.py dark     # for GitHub's dark theme (..._dark.png)
 
-Left column: the outcome on all 50 validation scans, the median delay per damage type, and
-every gradual-blunting scan from onset to alarm. Right: one tile for each of the 18 scans that
-are not "correct" in results_validation.gif (10 caught more than 10 lines late, 6 missed,
-1 alarm before the onset, 1 false alarm on a clean scan), with the true onset and our alarm
-drawn on the image.
+blunting_delay: the median delay per damage type, and every gradual-blunting validation scan
+from onset to alarm, with the line where the change is first measurable.
+limits_validation: 18 validation scans are not "correct" in results_validation.gif (10 caught
+more than 10 lines late, 6 missed, 1 alarm before the onset, 1 false alarm on a clean scan).
+The 8 gradual-blunting scans among them are in blunting_delay; this figure has one tile for
+each of the other 10, grouped by cause, with the true onset and our alarm drawn on the image.
 Alarms come from the saved evaluation run (results/runs/combined_val.npz, written by
 evaluate.py) with the official threshold in results/metrics.json. Onset, the first line where
 the change is measurable and the largest image change come from the organizers' labels. The
 grouping by cause and the texts are ours (notes/PHASE3_DETECTOR.md) and are written for this
 validation set: the script stops if the scans or their outcomes no longer match.
 Same drawing toolkit, fonts and colours as scripts/make_phase_gifs.py.
-Writes results/figures/limits_validation[_dark].png (1400 x 850, saved at twice that).
+Writes results/figures/blunting_delay[_dark].png (1100 x 400) and
+limits_validation[_dark].png (1100 x 600), both saved at twice that size.
 """
 
 import json
@@ -31,9 +33,10 @@ from make_phase_gifs import BG, DARK, DOWN, GRID, INK, MUTED, RULE, UP
 from tipdet import paths
 from tipdet.io import load_manifest, load_scan
 
-W, HEIGHT, SCALE = 1400, 850, 2            # drawn in these units, saved SCALE times as large
-LEFT, INDENT, SPLIT, RIGHT = 40, 60, 436, 462      # left column, its indented part, the divider, the tiles
-TILE, GAP = 104, 10
+W, SCALE = 1100, 2                         # drawn in these units, saved SCALE times as large
+BLUNTING_HEIGHT, TILES_HEIGHT = 400, 600
+LEFT, INDENT, CHART = 36, 58, 470          # page margin; the blunting figure's text and its per-scan chart
+TILE, GAP = 118, 12
 FAST = 10                                    # an alarm at most this many lines after the onset is "correct"
 # Outcome colours as in results_validation.gif; line colours as in the live demo GIFs.
 GOOD, LATE, BAD = ("#648fff", "#a6c8ff", "#dc267f") if DARK else ("#2e9e44", "#b5d334", "#c0242c")
@@ -41,6 +44,7 @@ ONSET, ALARM = ("#ffb000", "#dc267f") if DARK else ("#257de0", "#ec4647")
 QUIET, FOCUS = DOWN, UP                      # clean scans and the other damage types; gradual blunting
 
 # The groups, with the scans in the order they are drawn. "detail" picks the last caption line.
+# The first group is drawn as bars in blunting_delay, the other three as tiles in limits_validation.
 GROUPS = [
     {"title": "Gradual blunting: caught, but late", "detail": None,
      "note": ["The image drifts instead of jumping. In 7 of these 8 scans the change is first measurable "
@@ -137,61 +141,31 @@ def mark(st, x, y, onset=True, width=TILE):
     st.line([x, x + width], [y, y], ONSET if onset else ALARM, 2.0, z=5, dash=(6, 3.5) if onset else None, cap="butt")
 
 
-def outcome_bars(st, scans):
-    """How many of the 40 damaged and 10 clean scans end up where."""
-    st.text(LEFT, 44, "Outcomes", 20, "bold")
-    unit = (SPLIT - 26 - LEFT) / 40
-    damaged = [s for s in scans.values() if s["kind"] > 0]
-    clean = [s for s in scans.values() if s["kind"] == 0]
-    early = sum(1 for s in damaged if 0 <= s["alarm"] < s["onset"])
-    missed = sum(1 for s in damaged if s["alarm"] < 0)
-    rows = ((80, f"{len(damaged)} damaged scans", [(sum(s["result"] == "good" for s in damaged), GOOD, "within 10 lines"),
-                                                  (sum(s["result"] == "late" for s in damaged), LATE, "late"),
-                                                  (missed, BAD, "missed"), (early, BAD, "too early")]),
-            (156, f"{len(clean)} clean scans", [(sum(s["result"] == "good" for s in clean), QUIET, "no alarm"),
-                                               (sum(s["result"] == "bad" for s in clean), BAD, "false alarm")]))
-    for y, name, parts in rows:
-        st.text(LEFT, y - 9, name, 14.5, color=MUTED)
-        x = LEFT
-        for count, colour, text in parts:
-            st.rect(x, y, count * unit - 2, 20, fill=colour, z=3)          # 2 px of page between segments
-            if text == "too early":                                         # one scan: label above the bar's end
-                first, rest = pair(st, 0, y - 9, str(count), text, 14.5, gap=5)
-                shift = x + count * unit - 2 - right_edge(st, rest)
-                for artist in (first, rest):
-                    artist.set_x(artist.get_position()[0] + shift)
-            elif text == "false alarm":                                     # one scan: label beside the bar
-                pair(st, x + count * unit + 8, y + 15, str(count), text, 14.5, gap=5)
-            else:
-                pair(st, x, y + 39, str(count), text, 14.5, gap=5)
-            x += count * unit
-
-
 def blunting(st, scans):
-    """The focus of the figure: gradual blunting is the slow case, in summary and scan by scan."""
-    st.rect(LEFT, 236, 5, HEIGHT - 236 - 34, fill=FOCUS, z=3)
-    st.text(INDENT, 262, "Gradual blunting is caught last", 20, "bold")
-    st.text(INDENT, 284, "Median alarm delay by damage type, in scan lines", 13.5, color=MUTED)
-    st.text(INDENT, 302, "(a miss counts as the lines left in the scan)", 13.5, color=MUTED)
+    """Gradual blunting is the slow case: in summary (left) and scan by scan (right)."""
+    st.rect(LEFT, 24, 5, BLUNTING_HEIGHT - 48, fill=FOCUS, z=3)
+    st.text(INDENT, 52, "Gradual blunting is caught last", 20, "bold")
+    st.text(INDENT, 76, "Median alarm delay by damage type, in scan lines", 13.5, color=MUTED)
+    st.text(INDENT, 94, "(a miss counts as the lines left in the scan)", 13.5, color=MUTED)
     medians = {k: float(np.median([s["delay"] for s in scans.values() if s["kind"] == k])) for k in range(1, 5)}
-    scale = 170 / max(medians.values())
+    scale = 190 / max(medians.values())
     for row, k in enumerate(sorted(medians, key=medians.get, reverse=True)):
-        y = 320 + 25 * row
+        y = 122 + 29 * row
         worst = k == 1
-        st.text(INDENT + 122, y + 13, KIND[k].capitalize(), 14.5, "bold" if worst else "regular",
+        st.text(INDENT + 122, y + 14, KIND[k].capitalize(), 14.5, "bold" if worst else "regular",
                 INK if worst else MUTED, ha="right")
         length = max(medians[k] * scale, 3)
-        st.rect(INDENT + 132, y, length, 16, fill=FOCUS if worst else QUIET, z=3)
-        st.text(INDENT + 132 + length + 8, y + 13, f"{medians[k]:g}", 14.5, "bold", INK if worst else MUTED)
+        st.rect(INDENT + 132, y, length, 18, fill=FOCUS if worst else QUIET, z=3)
+        st.text(INDENT + 132 + length + 8, y + 14, f"{medians[k]:g}", 14.5, "bold", INK if worst else MUTED)
 
-    st.text(INDENT, 456, "Every blunting scan, from onset to alarm", 17, "bold")
-    st.line([INDENT + 6, INDENT + 6], [469, 485], MUTED, 1.4, z=4, dash=(3, 3), cap="butt")
-    st.text(INDENT + 16, 482, "10-line target", 13, color=MUTED)
-    st.line([INDENT + 122, INDENT + 122], [469, 485], INK, 2.4, z=4, cap="butt")
-    st.text(INDENT + 132, 482, "change first measurable (0.3 nm)", 13, color=MUTED)
+    st.text(CHART, 52, "Every blunting scan, from onset to alarm", 17, "bold")
+    st.line([CHART + 6, CHART + 6], [65, 81], MUTED, 1.4, z=4, dash=(3, 3), cap="butt")
+    st.text(CHART + 16, 78, "10-line target", 13, color=MUTED)
+    st.line([CHART + 122, CHART + 122], [65, 81], INK, 2.4, z=4, cap="butt")
+    st.text(CHART + 132, 78, "change first measurable (0.3 nm)", 13, color=MUTED)
     rows = sorted((s for s in scans.values() if s["kind"] == 1), key=lambda s: (s["alarm"] < 0, s["delay"]))
-    x0, top, pitch = INDENT + 62, 500, 24
-    scale = (SPLIT - 30 - x0) / 480.0
+    x0, top, pitch = CHART + 62, 98, 24
+    scale = (W - 44 - x0) / 480.0
     bottom = top + pitch * len(rows)
     for tick in range(0, 500, 100):
         st.line([x0 + tick * scale] * 2, [top - 4, bottom], GRID, 1.2, z=1, cap="butt")
@@ -258,33 +232,41 @@ def legend(st, x, y):
             st.rect(x + dx + 8, yy - 9, 18, 18, edge=what, width=3, z=6)
         st.text(x + dx + 44, yy + 5, text, 14)
     for k, text in enumerate(("Trace image, each line levelled by its median; the first scan line is at the top.",
-                              "“+69 lines”: the alarm came 69 lines after the onset. “Measurable”: the "
-                              "damaged image",
-                              "first differs from the healthy one by more than 0.3 nm (the organizers’ own rule).")):
+                              "“+44 lines”: the alarm came 44 lines after the onset. The nm value is the largest",
+                              "change the damaged tip makes to the image (from the organizers’ labels).")):
         st.text(x, y + 128 + 18 * k, text, 12.5, color=MUTED)
+
+
+def stage(height):
+    film.W, film.H = W, height           # the stage takes its size from the film module
+    st = film.Stage()
+    st.fig.set_dpi(SCALE * film.DPI)     # text is measured at the saved resolution, so spacing comes out as drawn
+    return st
+
+
+def save(st, name):
+    out = paths.FIGURES / f"{name}{'_dark' if DARK else ''}.png"
+    st.fig.savefig(out, dpi=SCALE * film.DPI, facecolor=BG)
+    st.close()
+    print("saved", out, f"({out.stat().st_size / 1e6:.1f} MB)")
 
 
 def main():
     scans = outcomes()
     check(scans)
-    film.W, film.H = W, HEIGHT           # the stage takes its size from the film module
-    st = film.Stage()
-    st.fig.set_dpi(SCALE * film.DPI)     # text is measured at the saved resolution, so spacing comes out as drawn
-    outcome_bars(st, scans)
+    st = stage(BLUNTING_HEIGHT)
     blunting(st, scans)
-    st.line([SPLIT, SPLIT], [30, HEIGHT - 34], RULE, 1.6, z=1)
+    save(st, "blunting_delay")
+
+    st = stage(TILES_HEIGHT)
     wide = 4 * (TILE + GAP) + 24
-    tiles(st, scans, GROUPS[0], 1, RIGHT, 16)
-    tiles(st, scans, GROUPS[1], 2, RIGHT, 268)
-    tiles(st, scans, GROUPS[2], 3, RIGHT + wide, 268)
-    tiles(st, scans, GROUPS[3], 4, RIGHT, 556)
-    legend(st, RIGHT + 3 * (TILE + GAP) + 28, 556)
-    out = paths.FIGURES / f"limits_validation{'_dark' if DARK else ''}.png"
-    st.fig.savefig(out, dpi=SCALE * film.DPI, facecolor=BG)
-    st.close()
+    tiles(st, scans, GROUPS[1], 1, LEFT, 16)
+    tiles(st, scans, GROUPS[2], 2, LEFT + wide, 16)
+    tiles(st, scans, GROUPS[3], 3, LEFT, 304)
+    legend(st, LEFT + 3 * (TILE + GAP) + 28, 304)
+    save(st, "limits_validation")
     for group in GROUPS:
         print(group["title"], "|", ", ".join(f"val_{s} {scans[s]['text']}" for s in group["scans"]))
-    print("saved", out, f"({out.stat().st_size / 1e6:.1f} MB)")
 
 
 if __name__ == "__main__":
