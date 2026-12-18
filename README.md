@@ -74,10 +74,6 @@ with gradual blunting, the median delay from onset to the first observable line 
 7 lines. In 5 of 40 public double-tip scans, the difference never exceeded 0.3 nm.
 The benchmark did not assess visual detection by human observers.
 
-- [Dataset and scoring rules](notes/DATA_FACTS.md)
-- [Project summary](docs/SUMMARY.md) · [Two-page Word document](docs/TipAUDIT_Challenge_3.10_Summary.docx)
-- [Two-minute video script](docs/VIDEO_SCRIPT.md)
-
 ## Detection, classification and reconstruction
 
 [CombinedDetector](src/tipdet/detectors.py) combines a statistical test for abrupt height
@@ -233,10 +229,6 @@ As a separate check, we applied Villarrubia’s blind tip reconstruction to four
 scans. We estimated tip geometry from the images alone, separately before and after
 the alarm. The method yields an outer bound on tip shape under the geometric model.
 
-Technical notes: [online detection](notes/PHASE3_DETECTOR.md) ·
-[classification and reconstruction](notes/PHASE4_SECONDARY.md) ·
-[line-by-line signal analysis](notes/PHASE2_SIGNALS.md)
-
 ## Validation results
 
 We replayed all 50 public validation scans (40 damaged, 10 clean) line by line through
@@ -297,7 +289,6 @@ estimation and surface reconstruction, averaged over the 1024 lines of each scan
 
 ### Supporting results
 
-- [Training and validation metrics for all detectors](results/metrics.md)
 - [Detections within specified numbers of lines after onset](results/phase5_summary.md)
 - [Detection latency versus false-alarm rate](results/phase3_tradeoff.md)
 - [Damage classification: confusion matrices](results/phase4_classification.md)
@@ -587,7 +578,6 @@ Append `dark` to any of the last six commands to generate its dark-background ve
 | [notes/](notes/) | Dataset description and technical notes |
 | [results/](results/) | Figures, performance metrics and per-scan failure analysis |
 | [tests/](tests/) | Causality and reconstruction tests |
-| `data/` | Organizers’ package and generated data, excluded from Git |
 
 ### Modules in `src/tipdet/`
 
