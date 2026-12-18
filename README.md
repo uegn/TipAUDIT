@@ -496,18 +496,11 @@ the policy. On systems that permit a user-level change,
 
 Run Python commands from the repository root through `py.cmd` to use the pinned environment.
 
-### Interactive demonstration
-
-```powershell
-.\py.cmd -m jupyterlab
-```
-
-Open [demo.ipynb](notebooks/demo.ipynb) and run the cells to stream a validation scan
-and monitor the alarm. GitHub also displays the saved notebook outputs.
+### Optional dependencies for Plotly animations
 
 The Plotly animations require the [presentation dependencies](requirements-presentation.txt)
-and a local Chrome or Edge installation for Kaleido. Neither inference nor the notebook
-requires these extras. Install the Python packages with:
+and a local Chrome or Edge installation for Kaleido. Inference does not require these
+extras. Install the Python packages with:
 
 ```powershell
 .\py.cmd -m pip install -r requirements-presentation.txt
@@ -590,7 +583,6 @@ Append `dark` to any of the last six commands to generate its dark-background ve
 | [src/tipdet/](src/tipdet/) | Detector implementation, neural networks, reconstruction, simulation utilities and evaluation |
 | [models/](models/) | Network weights and detector settings (`combined.json`) |
 | [scripts/](scripts/) | Setup, simulation, training, calibration, evaluation and figure generation |
-| [notebooks/](notebooks/) | Single-scan demonstration (`demo.ipynb`) |
 | [docs/](docs/) | Interactive blind-test replay, project summary and video script |
 | [notes/](notes/) | Dataset description and technical notes |
 | [results/](results/) | Figures, performance metrics and per-scan failure analysis |

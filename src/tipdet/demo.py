@@ -1,6 +1,6 @@
 """Live demo: stream one scan line by line and watch the alarm fire.
 
-Used by notebooks/demo.ipynb and scripts/make_demo_gif.py.
+Used by the animation and failure analysis scripts.
 
     for step in stream(entry):          # one dict per scan line, in scan order
         view.add(step)

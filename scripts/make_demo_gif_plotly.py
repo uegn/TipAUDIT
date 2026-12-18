@@ -148,7 +148,7 @@ def build(view, snap, legend):
                          zeroline=False, row=low, col=2)
         fig.update_yaxes(autorange="reversed", showgrid=False, row=low, col=2)
 
-        # Row heading: scan, then the live status line, as in the notebook demo.
+        # Row heading: scan, then the live status line.
         heading_y = fig.get_subplot(top, 1).yaxis.domain[1]
         alarmed = snap["alarm"] is not None
         fig.add_annotation(x=0, y=heading_y, yshift=78, xref="paper", yref="paper", xanchor="left", yanchor="bottom",
