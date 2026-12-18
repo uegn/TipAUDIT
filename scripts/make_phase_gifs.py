@@ -57,7 +57,7 @@ W, H, DPI = 1280, 720, 100
 TITLE_STRIP = 84                  # rows at the top that are left out of the saved GIF
 PT = 72.0 / DPI                                     # pixels -> points
 
-# Colours and type of the original diagram in obsolete/results/figures/method_phases.svg.
+# Shared colors for the four phase animations.
 INK, MUTED, WIRE, RULE, GRID = "#162e43", "#486175", "#597185", "#cfdae1", "#e6ecf0"
 TIP_TEXT, TIP, TIP_FILL, TIP_BRIGHT = "#006d68", "#007b72", "#bcf1e5", "#13c7ac"
 EVENT_TEXT, EVENT, EVENT_FILL, EVENT_MID, EVENT_DARK = "#5345ad", "#5948b0", "#e3defe", "#d4ccfc", "#6553c6"

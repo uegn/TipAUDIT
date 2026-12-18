@@ -4,8 +4,6 @@ Everything here comes from the organizers' package in `data/challenge_3_10/` (th
 `CHALLENGE.md`, `NOTATION.md`, `workstreams/`, and the code in `code/`) or from
 `scripts/phase0_explore.py`. Numbers are in `results/phase0_stats.json`.
 
-See the [original questions for the organizers](../obsolete/notes/QUESTIONS_FOR_SLACK.md).
-
 ## 1. What we were given
 
 | Item | Detail |
