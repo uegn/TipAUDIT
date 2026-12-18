@@ -256,12 +256,19 @@ check nor TipNet reacts in the 697 lines that follow.
 The 150 training scans show the same split: 0 of 30 blunting scans and 60 of 90 abrupt scans
 are caught within one line (median delay 51 lines against 1). Blunting is always late and
 rarely missed. An abrupt change is caught at once or, if it is weak, not at all.
-(The blunting median of 88 lines given under the limitations is the official score, which also counts the
-missed scan.)
+(The blunting median of 88 lines in the figure below is the official score, which also counts
+the missed scan.)
 
 ### Why gradual blunting is late
 
-The delay has three parts, and only the last one is a design choice.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="results/figures/blunting_delay_dark.png">
+  <img src="results/figures/blunting_delay.png" alt="Left: median alarm delay per damage type, 88 lines for gradual blunting against 1 to 2.5 for the others. Right: the ten gradual-blunting validation scans from onset to alarm, each with the line where the change first becomes measurable">
+</picture>
+
+Each bar is one blunting scan, from the true onset to our alarm. The short vertical mark is the line
+where the change first becomes measurable. The delay has three parts, and only the last one
+is a design choice.
 
 1. **At first there is nothing to see.** The apex radius grows a little on every line. On the
    validation scans the change passes 0.3 nm a median of 16 lines after the onset (1 to 70).
@@ -275,58 +282,49 @@ The delay has three parts, and only the last one is a design choice.
    keeping, so an alarm should mean a lasting change. The challenge scans contain no such
    reversible events, so this benefit is not tested here, and it accounts for 3 of the lines.
 
-### Two ways to group the four damage types
-
-- **By time course: gradual or abrupt.** This decides which check raises the alarm and how
-  late it is (table above). The named type is right on gradual versus abrupt in 32 of the 33
-  caught validation scans, and on the exact type in 30. Over all 129 caught public scans it
-  is 126 and 112, so nearly all type errors are among the three abrupt types.
-- **By tip geometry: one larger apex, or an extra contact point.** After blunting or a
-  fracture the tip still has one apex, and a radius describes it. A double tip or picked-up
-  debris adds a second contact point, which draws a ghost copy of every feature. A radius
-  cannot describe that; the tip shape must be estimated, as in our blind tip reconstruction.
-
-The missed scans are mostly weak abrupt changes. A double tip whose second apex is recessed,
-or whose ghost falls on flat ground, makes no one-line jump and no blur. Only 16 of the 30
-training double tips are caught.
-
 Per-scan numbers: [results/failure_analysis.md](results/failure_analysis.md), made by
-`scripts/failure_analysis.py`. GIF: `scripts/make_demo_failures.py`.
+`scripts/failure_analysis.py`. GIF: `scripts/make_demo_failures.py`. Figure:
+`scripts/make_limits_figure.py`.
 
-## Current model limitations
+## Other limitations
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="results/figures/limits_validation_dark.png">
-  <img src="results/figures/limits_validation.png" alt="Left: outcome on the 50 validation scans, median delay per damage type, and the delay of every gradual-blunting scan. Right: image tiles of the 18 scans that are caught late, missed, alarmed too early or falsely alarmed, in four groups, each with the true onset and our alarm drawn on the image">
+  <img src="results/figures/limits_validation.png" alt="Image tiles of ten validation scans that are caught late, missed, alarmed too early or falsely alarmed, in three groups by cause, each with the true onset and our alarm drawn on the image">
 </picture>
 
-18 of the 50 validation scans are not handled correctly: 10 caught more than 10 lines late,
-6 missed, 1 alarm before the onset and 1 false alarm. The figure shows all of them.
+Besides the eight late or missed blunting scans above, ten more validation scans are not
+handled correctly: 3 caught more than 10 lines late, 5 missed, 1 alarm before the onset and
+1 false alarm. The figure shows all ten.
 
-1. **Gradual blunting is caught, but late.** The image drifts and never jumps, so the spike
-   check stays silent and TipNet must wait for the blur to build up. The median delay is 88
-   lines, against 1–2.5 for the other damage types. Part of it cannot be avoided: in most
-   of these scans the change passes the 0.3 nm visibility limit only 14–70 lines after the
-   onset.
-2. **Small changes at 5 nm per pixel.** On thin fibers and DNA strands the damaged tip changes
+1. **Small changes at 5 nm per pixel.** On thin fibers and DNA strands the damaged tip changes
    the image by at most 1.9–2.7 nm. Three scans are caught 44–261 lines late, one is missed.
-3. **Double tip with little to see.** Three double tips are missed. Their ghost copies change
+2. **Double tip with little to see.** Three double tips are missed. Their ghost copies change
    the image by 0.3–5.1 nm, and in `scan_val_026` never by more than the visibility limit.
-4. **The scene itself misleads.** Large smooth bacteria hide a debris pickup and cause the
+   A second apex that is recessed, or a ghost that falls on flat ground, makes no one-line
+   jump and no blur. Only 16 of the 30 training double tips are caught.
+3. **The scene itself misleads.** Large smooth bacteria hide a debris pickup and cause the
    only false alarm on a clean scan. A flat-topped shape sets off the spike check 242 lines
    before the real damage.
-
-Next steps: add up weak evidence over many lines for slow damage (a first attempt caused
-early alarms), train on more scenes with thin fibers and large smooth features, and use a 90°
-rescan to confirm a slow alarm (the simulator offers one, but the detector cannot request it).
 
 Not shown in the figure:
 
 - **False alarms are at the 5% limit:** 2 of the 40 public clean scans raise an alarm.
-- **Tip radius and surface estimates are no better than the organizers' baseline.** The
-  surface could only be checked on scans we simulated ourselves.
+- **Type errors are among the abrupt types.** The named type is right on gradual versus
+  abrupt in 32 of the 33 caught validation scans, and on the exact type in 30. Over all 129
+  caught public scans it is 126 and 112, so nearly all errors confuse fracture, double tip
+  and debris pickup with one another.
+- **Tip radius and surface estimates are no better than the organizers' baseline.** A radius
+  describes a tip with one apex, as after blunting or a fracture. A double tip or picked-up
+  debris adds a second contact point, which draws a ghost copy of every feature; a radius
+  cannot describe that, and the ghosts stay in the reconstructed surface. The surface could
+  only be checked on scans we simulated ourselves.
 - **The blind tip reconstruction is only a side check.** It gives an outer bound on the tip
   shape and needs features sharper than the tip.
+
+Next steps: add up weak evidence over many lines for slow damage (a first attempt caused
+early alarms), train on more scenes with thin fibers and large smooth features, and use a 90°
+rescan to confirm a slow alarm (the simulator offers one, but the detector cannot request it).
 
 ## How to run
 
