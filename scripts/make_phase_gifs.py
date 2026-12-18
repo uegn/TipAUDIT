@@ -1,6 +1,7 @@
 """Four explainer animations, one per phase of the method, on validation scans.
 
-    .\\py.cmd scripts\\make_phase_gifs.py                  # all four: phases 1-3 on scan_val_007, 4 on scan_val_029
+    .\\py.cmd scripts\\make_phase_gifs.py                  # all four phases on scan_val_007
+    .\\py.cmd scripts\\make_phase_gifs.py 4 scan_val_029   # phase 4 on a grating, where the correction is easier to see
     .\\py.cmd scripts\\make_phase_gifs.py 2 3              # only phases 2 and 3
     .\\py.cmd scripts\\make_phase_gifs.py dark             # for GitHub's dark theme (..._dark.gif)
 
@@ -18,10 +19,11 @@ is recomputed with the same weights and formulas, only to be drawn, and compared
 detector's own results first: the activations inside the two networks, the height jump
 along a line, the curves the radius fit tries, and the image that is eroded. Block faces
 show the average of a layer's channels. The true onset and damage type (from the label)
-are drawn but never given to the detector. Texts, close-ups and timings of phases 1 to 3 are
-written for scan_val_007 (debris pickup at line 318, alarm at line 319). Phase 4 uses
-scan_val_029 (abrupt fracture at line 185 on a grating), where the step edges make the
-correction visible and an earlier line of the same grating serves as a check.
+are drawn but never given to the detector. Texts, close-ups and timings are written for
+scan_val_007 (debris pickup at line 318, alarm at line 319). The phase 4 close-up sits on the
+edge of the DNA network. Phase 4 also has a close-up for scan_val_029 (abrupt fracture at
+line 185 on a grating), where step edges make the correction clearer and an earlier line of
+the same grating serves as a check.
 
 Writes results/figures/method_phase<N>_<name>_<scan>.gif: 1280 x 636, 19 to 36 seconds,
 under 2 MB each. Takes about a minute and a half.
@@ -1035,7 +1037,8 @@ def phase3(run):
 # the sample is the same along the slow-scan axis, an earlier line of the same structure that the
 # still-sharp tip drew, with the closing captions that compare the result with it.
 CLOSE_UPS_4 = {
-    "scan_val_007": {"line": 635, "columns": (660, 860), "zoom": 2, "healthy": None},
+    # on the lower right edge of the DNA network: the network on the left, bare substrate on the right
+    "scan_val_007": {"line": 828, "columns": (800, 1000), "zoom": 2, "healthy": None},
     "scan_val_029": {"line": 517, "columns": (50, 190), "zoom": 3, "healthy": 126, "closing": (
         ("Check:", "before the damage, the sharp tip drew the same trench (dotted, line {healthy}). "
                    "Its upper edges are back in place.", 4400),
@@ -1043,7 +1046,7 @@ CLOSE_UPS_4 = {
         ("Result:", "a tip radius for every line, and a trench {eroded:.0f} nm wide at half depth instead of "
                     "{recorded:.0f} nm (sharp tip: {sharp:.0f} nm).", 5600))},
 }
-DEFAULT_SCAN = {1: "scan_val_007", 2: "scan_val_007", 3: "scan_val_007", 4: "scan_val_029"}
+DEFAULT_SCAN = {1: "scan_val_007", 2: "scan_val_007", 3: "scan_val_007", 4: "scan_val_007"}
 
 
 def radius_fit(run):
