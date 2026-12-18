@@ -1,7 +1,3 @@
-<p align="center">
-  <img src="results/figures/logo.png" alt="TipAUDIT logo: a tip with glasses, a pencil and a checklist, scanning a row of atoms with one damaged" width="220">
-</p>
-
 # Catching AFM tip damage within a few scan lines
 
 ML for Microscopy Hackathon 3 (December 2026), Challenge 3.10: SPM Tip Degradation Detection.
