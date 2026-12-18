@@ -11,6 +11,11 @@ The data are AFM topography images. We write "damage" where the organizers write
 **Blind test:** replay all 50 blinded scans line by line on the
 [interactive results page](https://uegn.github.io/TipAUDIT/).
 
+**Why it matters:** stopping at our alarm would have spared 74% of the lines that the
+validation scans recorded with a damaged tip. An alarm with a named damage type is the
+trigger automated SPM needs to pause, exchange or condition the tip, and resume. More in the
+[summary](docs/SUMMARY.md).
+
 ## What's in the dataset?
 
 An AFM topography image is acquired one scan line at a time, and it is the surface dilated by
