@@ -1036,6 +1036,7 @@ def phase3(run):
 # still-sharp tip drew, with the closing captions that compare the result with it.
 CLOSE_UPS_4 = {
     "scan_val_007": {"line": 635, "columns": (660, 860), "zoom": 2, "healthy": None},
+    "scan_val_023": {"line": 880, "columns": (530, 670), "zoom": 3, "healthy": None},
     "scan_val_029": {"line": 517, "columns": (50, 190), "zoom": 3, "healthy": 126, "closing": (
         ("Check:", "before the damage, the sharp tip drew the same trench (dotted, line {healthy}). "
                    "Its upper edges are back in place.", 4400),
